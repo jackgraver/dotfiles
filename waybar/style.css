@@ -1,0 +1,78 @@
+/* Palette: change these to restyle the whole bar */
+@define-color bg      #000000;
+@define-color surface #16161e;
+@define-color text    #c0caf5;
+@define-color muted   #565f89;
+@define-color accent  #7aa2f7;
+@define-color alert   #f7768e;
+
+* {
+    font-family: "JetBrains Mono", "Font Awesome 7 Free", "Font Awesome 7 Brands";
+    font-size: 13px;
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+}
+
+window#waybar {
+    background: @bg;
+    color: @text;
+}
+
+#workspaces button {
+    padding: 0 10px;
+    margin: 4px 2px;
+    color: @muted;
+    background: transparent;
+    border-radius: 8px;
+}
+
+#workspaces button.active {
+    color: @bg;
+    background: @accent;
+}
+
+#workspaces button.empty {
+    color: #33364a;
+}
+
+#workspaces button:hover {
+    background: @surface;
+    color: @text;
+}
+
+#window {
+    color: @muted;
+    padding-left: 8px;
+}
+
+#clock,
+#cpu,
+#memory,
+#network,
+#pulseaudio,
+#tray,
+#custom-notifications {
+    padding: 0 12px;
+    margin: 4px 0;
+    background: @surface;
+    border-radius: 8px;
+}
+
+#clock {
+    font-weight: bold;
+}
+
+#pulseaudio.muted,
+#network.disconnected {
+    color: @alert;
+}
+
+#custom-notifications {
+    margin-right: 6px;
+}
+
+#custom-notifications.notification,
+#custom-notifications.dnd-notification {
+    color: @accent;
+}

@@ -51,7 +51,8 @@ local menu        = "rofi -show drun"
 -- Or execute your favorite apps at launch like this:
 --
 hl.on("hyprland.start", function ()
-  hl.exec_cmd("/usr/libexec/hyprpolkitagent")
+  hl.exec_cmd("waybar")
+  hl.exec_cmd("swaync")
   -- Dark mode: color-scheme for GTK4/libadwaita apps, gtk-theme for GTK3 apps
   hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark")
   hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark")
@@ -224,8 +225,11 @@ hl.config({
 
 hl.config({
     misc = {
-        force_default_wallpaper = -1,    -- Set to 0 or 1 to disable the anime mascot wallpapers
-        disable_hyprland_logo   = false, -- If true disables the random hyprland logo / anime girl background. :(
+        -- Plain black background, no wallpaper program needed
+        force_default_wallpaper = 0,
+        disable_hyprland_logo   = true,
+        disable_splash_rendering = true,
+        background_color        = "rgb(000000)",
     },
 })
 
