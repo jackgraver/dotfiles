@@ -230,6 +230,9 @@ hl.config({
         disable_hyprland_logo   = true,
         disable_splash_rendering = true,
         background_color        = "rgb(000000)",
+        -- Any key or mouse movement wakes a screen that was turned off
+        key_press_enables_dpms   = true,
+        mouse_move_enables_dpms  = true,
     },
 })
 
