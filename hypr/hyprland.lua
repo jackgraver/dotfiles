@@ -51,7 +51,7 @@ local menu        = "rofi -show drun"
 -- Or execute your favorite apps at launch like this:
 --
 hl.on("hyprland.start", function ()
-  hl.exec_cmd("waybar")
+  hl.exec_cmd("qs")
   hl.exec_cmd("swaync")
   -- Dark mode: color-scheme for GTK4/libadwaita apps, gtk-theme for GTK3 apps
   hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark")
