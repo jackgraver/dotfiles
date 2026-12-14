@@ -110,8 +110,8 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = { colors = {"rgba(33ccffee)", "rgba(00ff99ee)"}, angle = 45 },
-            inactive_border = "rgba(595959aa)",
+            active_border   = { colors = {"rgba(eeaee0ff)", "rgba(b49bffff)"}, angle = 45 },
+            inactive_border = "rgba(2b2334ff)",
         },
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
@@ -228,7 +228,7 @@ hl.config({
         force_default_wallpaper = 0,
         disable_hyprland_logo   = true,
         disable_splash_rendering = true,
-        background_color        = "rgb(000000)",
+        background_color        = "rgb(15111a)",
         -- Any key or mouse movement wakes a screen that was turned off
         key_press_enables_dpms   = true,
         mouse_move_enables_dpms  = true,

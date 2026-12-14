@@ -34,7 +34,11 @@ Item {
         height: Theme.pillHeight - 4
         anchors.verticalCenter: parent.verticalCenter
         radius: height / 2
-        color: Theme.accent
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Theme.accent }
+            GradientStop { position: 1; color: Theme.accentDeep }
+        }
         Behavior on x { SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.3 } }
         Behavior on width { SpringAnimation { spring: 4; damping: 0.4; epsilon: 0.3 } }
     }

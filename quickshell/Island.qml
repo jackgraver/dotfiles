@@ -6,13 +6,14 @@ import Quickshell.Services.Pipewire
 import Quickshell.Widgets
 import QtQuick
 
-// The island in the middle of the bar. What it shows, highest priority first:
+// The island in the middle of the bar. The top row always shows the orb and the
+// date and time; everything else grows next to it or out of it:
 //   dash    click it: calendar, media, volume, quick buttons, notifications
 //   notif   a notification arrived: shown until the line under it runs out
 //   media   hover it while something plays: a player card
-//   volume  for a moment after the volume changes
-//   ws      for a moment after switching workspace
-//   idle    date and time (a dot pulses while music plays)
+//   volume  for a moment after the volume changes (inline, next to the clock)
+//   ws      for a moment after switching workspace (inline)
+//   idle    just the top row
 // Mode switching, the "squeeze" bump, the run-out line and the spring values are
 // adapted from DarkShadowShell's DynIsland.qml (MIT, github.com/shadowww-dev/DarkShadowShell).
 Item {
@@ -132,16 +133,16 @@ Item {
     }
 
     // ---- size per mode ----------------------------------------------------
+    readonly property real headerW: headerRow.implicitWidth + 30
     readonly property real wantW: mode === "dash" ? 660
-        : mode === "notif" ? 440
-        : mode === "media" ? 400
-        : mode === "volume" ? 240
-        : mode === "ws" ? wsRow.implicitWidth + 32
-        : idleRow.implicitWidth + 32
-    readonly property real wantH: mode === "dash" ? 356
-        : mode === "notif" ? 92
-        : mode === "media" ? 128
-        : Theme.pillHeight
+        : mode === "notif" ? Math.max(440, headerW)
+        : mode === "media" ? Math.max(400, headerW)
+        : headerW
+    readonly property real body: mode === "dash" ? 344
+        : mode === "notif" ? 78
+        : mode === "media" ? 116
+        : 0
+    readonly property real wantH: Theme.pillHeight + body
 
     implicitWidth: shape.width
     implicitHeight: shape.y + shape.height
@@ -170,107 +171,111 @@ Item {
 
         HoverHandler { id: hover }
 
-        // Click the island: open a notification, or open the dashboard
+        // Click the island: open a notification, or toggle the dashboard from the top row
         MouseArea {
             anchors.fill: parent
-            cursorShape: isl.mode === "dash" ? Qt.ArrowCursor : Qt.PointingHandCursor
-            onClicked: {
+            cursorShape: Qt.PointingHandCursor
+            onClicked: m => {
                 if (isl.mode === "notif") isl.openNote();
                 else if (!isl.dashOpen) isl.dashOpen = true;
+                else if (m.y < Theme.pillHeight) isl.dashOpen = false;
             }
         }
 
-        // ---- idle: date and time -----------------------------------------
-        Row {
-            id: idleRow
-            anchors.centerIn: parent
-            spacing: 8
-            opacity: isl.mode === "idle" ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+        // ---- top row: orb, date and time, inline extras -------------------
+        Item {
+            id: header
+            width: parent.width
+            height: Theme.pillHeight
 
-            Rectangle {
-                visible: isl.playing
-                anchors.verticalCenter: parent.verticalCenter
-                width: 6
-                height: 6
-                radius: 3
-                color: Theme.accent
-                SequentialAnimation on opacity {
-                    running: isl.playing
-                    loops: Animation.Infinite
-                    NumberAnimation { to: 0.3; duration: 800; easing.type: Easing.InOutSine }
-                    NumberAnimation { to: 1; duration: 800; easing.type: Easing.InOutSine }
+            Row {
+                id: headerRow
+                anchors.centerIn: parent
+                spacing: 9
+
+                Orb {
+                    anchors.verticalCenter: parent.verticalCenter
+                    glowing: isl.playing
                 }
-            }
-            Text {
-                text: Qt.formatDateTime(isl.now, "ddd d  hh:mm")
-                color: Theme.text
-                font.family: Theme.mono
-                font.pixelSize: 13
-                font.bold: true
-            }
-        }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Qt.formatDateTime(isl.now, "ddd d  hh:mm")
+                    color: Theme.text
+                    font.family: Theme.mono
+                    font.pixelSize: 13
+                    font.bold: true
+                }
 
-        // ---- volume -------------------------------------------------------
-        Row {
-            anchors.centerIn: parent
-            spacing: 10
-            opacity: isl.mode === "volume" ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+                // Volume, inline
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    visible: opacity > 0
+                    opacity: isl.mode === "volume" ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 140 } }
 
-            Icon {
-                text: isl.muted ? "" : ""
-                color: isl.muted ? Theme.alert : Theme.text
-                width: 16
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            Level {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 140
-                value: isl.volume
-                dimmed: isl.muted
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Math.round(isl.volume * 100)
-                color: Theme.text
-                font.family: Theme.mono
-                font.pixelSize: 12
-                width: 24
-            }
-        }
+                    Rectangle { width: 1; height: 12; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
+                    Icon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 15
+                        text: isl.muted ? "" : ""
+                        color: isl.muted ? Theme.alert : Theme.accent
+                    }
+                    Level {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 90
+                        value: isl.volume
+                        dimmed: isl.muted
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 22
+                        text: Math.round(isl.volume * 100)
+                        color: Theme.muted
+                        font.family: Theme.mono
+                        font.pixelSize: 12
+                    }
+                }
 
-        // ---- workspace ----------------------------------------------------
-        Row {
-            id: wsRow
-            anchors.centerIn: parent
-            opacity: isl.mode === "ws" ? 1 : 0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+                // Workspace, inline
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    visible: opacity > 0
+                    opacity: isl.mode === "ws" ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: 140 } }
 
-            Text {
-                text: "Workspace " + isl.wsId
-                color: Theme.text
-                font.family: Theme.sans
-                font.pixelSize: 13
-                font.bold: true
+                    Rectangle { width: 1; height: 12; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Workspace " + isl.wsId
+                        color: Theme.accent
+                        font.family: Theme.sans
+                        font.pixelSize: 13
+                        font.bold: true
+                    }
+                }
             }
         }
 
         // ---- notification -------------------------------------------------
         Item {
-            anchors.fill: parent
-            anchors.margins: 14
-            opacity: isl.mode === "notif" && shape.height > 70 ? 1 : 0
+            anchors {
+                top: header.bottom
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+                margins: 14
+                topMargin: 2
+            }
+            opacity: isl.mode === "notif" && shape.height > 80 ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
 
             ClippingRectangle {
                 id: noteIcon
-                width: 48
-                height: 48
+                width: 44
+                height: 44
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: -3
                 radius: 12
@@ -286,7 +291,7 @@ Item {
                 Icon {
                     anchors.centerIn: parent
                     text: ""
-                    color: Theme.muted
+                    color: Theme.accent
                     visible: Notifs.iconFor(isl.note) === ""
                 }
             }
@@ -341,17 +346,26 @@ Item {
                 width: parent.width * isl.noteLeft
                 height: 2
                 radius: 1
-                color: Theme.accent
-                opacity: 0.6
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0; color: Theme.violet }
+                    GradientStop { position: 1; color: Theme.accent }
+                }
             }
         }
 
         // ---- media card ---------------------------------------------------
         Item {
             id: media
-            anchors.fill: parent
-            anchors.margins: 16
-            opacity: isl.mode === "media" && shape.height > 100 ? 1 : 0
+            anchors {
+                top: header.bottom
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+                margins: 16
+                topMargin: 4
+            }
+            opacity: isl.mode === "media" && shape.height > 110 ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
 
@@ -365,16 +379,22 @@ Item {
             MediaRow {
                 anchors.fill: parent
                 player: isl.player
-                artSize: 96
+                artSize: 88
             }
         }
 
         // ---- dashboard ----------------------------------------------------
         Dash {
-            anchors.fill: parent
-            anchors.margins: 20
+            anchors {
+                top: header.bottom
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+                margins: 20
+                topMargin: 10
+            }
             isl: isl
-            opacity: isl.mode === "dash" && shape.height > 300 ? 1 : 0
+            opacity: isl.mode === "dash" && shape.height > 320 ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 180 } }
         }

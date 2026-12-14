@@ -19,20 +19,45 @@ Item {
         width: 236
         spacing: 2
 
-        Text {
-            text: Qt.formatDateTime(dash.isl.now, "hh:mm")
-            color: Theme.text
-            font.family: Theme.mono
-            font.pixelSize: 34
-            font.bold: true
+        Row {
+            spacing: 12
+
+            Orb {
+                width: 40
+                height: 40
+                anchors.verticalCenter: parent.verticalCenter
+                glowing: dash.isl.playing
+            }
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                Text {
+                    text: {
+                        const h = dash.isl.now.getHours();
+                        return h < 5 ? "Good night" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+                    }
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.pixelSize: 15
+                    font.bold: true
+                }
+                Text {
+                    text: Qt.formatDateTime(dash.isl.now, "dddd, MMMM d")
+                    color: Theme.muted
+                    font.family: Theme.sans
+                    font.pixelSize: 12
+                }
+            }
         }
+        Item { width: 1; height: 16 }
         Text {
-            text: Qt.formatDateTime(dash.isl.now, "dddd, MMMM d")
-            color: Theme.muted
+            text: Qt.formatDateTime(dash.isl.now, "MMMM yyyy")
+            color: Theme.accent
             font.family: Theme.sans
-            font.pixelSize: 13
+            font.pixelSize: 12
+            font.bold: true
+            leftPadding: 4
         }
-        Item { width: 1; height: 14 }
+        Item { width: 1; height: 6 }
         Calendar {
             today: dash.isl.now
         }

@@ -22,7 +22,11 @@ Item {
             width: track.width * Math.max(0, Math.min(1, level.value))
             height: parent.height
             radius: 3
-            color: level.dimmed ? Theme.muted : Theme.accent
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: level.dimmed ? Theme.muted : Theme.violet }
+                GradientStop { position: 1; color: level.dimmed ? Theme.muted : Theme.accent }
+            }
             Behavior on width {
                 enabled: !drag.pressed
                 SpringAnimation { spring: 5; damping: 0.5; epsilon: 0.3 }
