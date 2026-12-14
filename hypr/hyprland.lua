@@ -16,6 +16,14 @@
 
 -- See https://wiki.hypr.land/configuring/core/monitors/
 hl.monitor({
+    output   = "DP-2",
+    mode     = "1920x1080@239.76",
+    position = "0x0",
+    scale    = 1,
+})
+
+-- Any other monitor plugged in later
+hl.monitor({
     output   = "",
     mode     = "preferred",
     position = "auto",
@@ -44,6 +52,9 @@ local menu        = "rofi -show drun"
 --
 hl.on("hyprland.start", function ()
   hl.exec_cmd("/usr/libexec/hyprpolkitagent")
+  -- Dark mode: color-scheme for GTK4/libadwaita apps, gtk-theme for GTK3 apps
+  hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark")
+  hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark")
 end)
 
 -- hl.on("hyprland.start", function () 
