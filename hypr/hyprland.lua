@@ -52,7 +52,6 @@ local menu        = "rofi -show drun"
 --
 hl.on("hyprland.start", function ()
   hl.exec_cmd("qs")
-  hl.exec_cmd("swaync")
   -- Dark mode: color-scheme for GTK4/libadwaita apps, gtk-theme for GTK3 apps
   hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark")
   hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark")

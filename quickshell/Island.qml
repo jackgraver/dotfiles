@@ -1,20 +1,24 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Services.Mpris
+import Quickshell.Services.Notifications
 import Quickshell.Services.Pipewire
 import Quickshell.Widgets
 import QtQuick
 
-// The island in the middle of the bar.
-//   idle    the clock (a dot pulses while music plays)
+// The island in the middle of the bar. What it shows, highest priority first:
+//   dash    click it: calendar, media, volume, quick buttons, notifications
+//   notif   a notification arrived: shown until the line under it runs out
+//   media   hover it while something plays: a player card
 //   volume  for a moment after the volume changes
 //   ws      for a moment after switching workspace
-//   media   hover it while something is playing: grows into a player card
-// Mode switching, the "squeeze" bump and the spring values are adapted from
-// DarkShadowShell's DynIsland.qml (MIT, github.com/shadowww-dev/DarkShadowShell).
+//   idle    date and time (a dot pulses while music plays)
+// Mode switching, the "squeeze" bump, the run-out line and the spring values are
+// adapted from DarkShadowShell's DynIsland.qml (MIT, github.com/shadowww-dev/DarkShadowShell).
 Item {
     id: isl
 
+    property var barWindow
     readonly property alias shape: shape
 
     // ---- data -------------------------------------------------------------
@@ -22,6 +26,7 @@ Item {
         id: clock
         precision: SystemClock.Minutes
     }
+    readonly property date now: clock.date
 
     readonly property MprisPlayer player: {
         const ps = Mpris.players.values;
@@ -37,9 +42,15 @@ Item {
     readonly property int wsId: Hyprland.focusedWorkspace?.id ?? 1
 
     // ---- state ------------------------------------------------------------
+    property bool dashOpen: false
+    property var note: null
     property string flash: ""          // "volume" | "ws", shown for a moment
-    readonly property bool expanded: hover.hovered && player !== null
-    readonly property string mode: expanded ? "media" : (flash !== "" ? flash : "idle")
+
+    readonly property string mode: dashOpen ? "dash"
+        : note ? "notif"
+        : (hover.hovered && player) ? "media"
+        : flash !== "" ? flash
+        : "idle"
 
     function show(what, ms) {
         if (flash !== what) bump.restart();
@@ -63,6 +74,55 @@ Item {
     onMutedChanged: if (ready) show("volume", 1600)
     onWsIdChanged: if (ready && flash !== "volume") show("ws", 1000)
 
+    onDashOpenChanged: if (dashOpen) { note = null; shape.forceActiveFocus(); }
+
+    // Notifications: show the newest; it stays while the line runs out
+    Connections {
+        target: Notifs
+        function onArrived(n) {
+            if (isl.dashOpen) return;
+            isl.note = n;
+            bump.restart();
+            noteRun.stop();
+            isl.noteLeft = 1;
+            noteRun.duration = n.urgency === NotificationUrgency.Critical ? 10000 : 5000;
+            noteRun.start();
+        }
+    }
+    Connections {
+        target: isl.note
+        ignoreUnknownSignals: true
+        function onClosed() { isl.note = null; }
+    }
+    property real noteLeft: 1
+    NumberAnimation {
+        id: noteRun
+        target: isl
+        property: "noteLeft"
+        to: 0
+        paused: running && hover.hovered
+    }
+    onNoteLeftChanged: if (noteLeft <= 0.001 && note) endNote()
+    function endNote() {
+        if (note?.transient) note.expire();
+        note = null;
+    }
+    function openNote() {
+        const n = note;
+        if (!n) return;
+        const act = n.actions.find(a => a.identifier === "default") ?? n.actions[0];
+        if (act) act.invoke();
+        else if (n.desktopEntry) Quickshell.execDetached(["gtk-launch", n.desktopEntry]);
+        endNote();
+    }
+
+    // Clicking anywhere else closes the dashboard
+    HyprlandFocusGrab {
+        windows: isl.barWindow ? [isl.barWindow] : []
+        active: isl.dashOpen
+        onCleared: isl.dashOpen = false
+    }
+
     // A small squeeze when something new appears, like a drop landing
     property real squeeze: 0
     SequentialAnimation {
@@ -72,11 +132,16 @@ Item {
     }
 
     // ---- size per mode ----------------------------------------------------
-    readonly property real wantW: mode === "media" ? 400
+    readonly property real wantW: mode === "dash" ? 660
+        : mode === "notif" ? 440
+        : mode === "media" ? 400
         : mode === "volume" ? 240
         : mode === "ws" ? wsRow.implicitWidth + 32
         : idleRow.implicitWidth + 32
-    readonly property real wantH: mode === "media" ? 128 : Theme.pillHeight
+    readonly property real wantH: mode === "dash" ? 356
+        : mode === "notif" ? 92
+        : mode === "media" ? 128
+        : Theme.pillHeight
 
     implicitWidth: shape.width
     implicitHeight: shape.y + shape.height
@@ -101,9 +166,21 @@ Item {
             yScale: 1 - 0.08 * isl.squeeze
         }
 
+        Keys.onEscapePressed: isl.dashOpen = false
+
         HoverHandler { id: hover }
 
-        // ---- idle: clock --------------------------------------------------
+        // Click the island: open a notification, or open the dashboard
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: isl.mode === "dash" ? Qt.ArrowCursor : Qt.PointingHandCursor
+            onClicked: {
+                if (isl.mode === "notif") isl.openNote();
+                else if (!isl.dashOpen) isl.dashOpen = true;
+            }
+        }
+
+        // ---- idle: date and time -----------------------------------------
         Row {
             id: idleRow
             anchors.centerIn: parent
@@ -127,7 +204,7 @@ Item {
                 }
             }
             Text {
-                text: Qt.formatDateTime(clock.date, "ddd d  hh:mm")
+                text: Qt.formatDateTime(isl.now, "ddd d  hh:mm")
                 color: Theme.text
                 font.family: Theme.mono
                 font.pixelSize: 13
@@ -137,7 +214,6 @@ Item {
 
         // ---- volume -------------------------------------------------------
         Row {
-            id: volRow
             anchors.centerIn: parent
             spacing: 10
             opacity: isl.mode === "volume" ? 1 : 0
@@ -150,19 +226,11 @@ Item {
                 width: 16
                 anchors.verticalCenter: parent.verticalCenter
             }
-            Rectangle {
+            Level {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 140
-                height: 6
-                radius: 3
-                color: Theme.dim
-                Rectangle {
-                    width: parent.width * Math.min(1, isl.volume)
-                    height: parent.height
-                    radius: 3
-                    color: isl.muted ? Theme.muted : Theme.accent
-                    Behavior on width { SpringAnimation { spring: 5; damping: 0.5; epsilon: 0.3 } }
-                }
+                value: isl.volume
+                dimmed: isl.muted
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -191,17 +259,102 @@ Item {
             }
         }
 
+        // ---- notification -------------------------------------------------
+        Item {
+            anchors.fill: parent
+            anchors.margins: 14
+            opacity: isl.mode === "notif" && shape.height > 70 ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+
+            ClippingRectangle {
+                id: noteIcon
+                width: 48
+                height: 48
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: -3
+                radius: 12
+                color: Theme.surfaceHi
+
+                Image {
+                    anchors.fill: parent
+                    source: Notifs.iconFor(isl.note)
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    visible: status === Image.Ready
+                }
+                Icon {
+                    anchors.centerIn: parent
+                    text: ""
+                    color: Theme.muted
+                    visible: Notifs.iconFor(isl.note) === ""
+                }
+            }
+
+            Column {
+                anchors {
+                    left: noteIcon.right
+                    leftMargin: 14
+                    right: parent.right
+                    verticalCenter: noteIcon.verticalCenter
+                }
+                spacing: 2
+
+                Text {
+                    width: parent.width
+                    text: (isl.note?.appName ?? "").toUpperCase()
+                    color: Theme.accent
+                    font.family: Theme.sans
+                    font.pixelSize: 10
+                    font.bold: true
+                    font.letterSpacing: 0.8
+                    elide: Text.ElideRight
+                    visible: text !== ""
+                }
+                Text {
+                    width: parent.width
+                    text: isl.note?.summary ?? ""
+                    color: Theme.text
+                    font.family: Theme.sans
+                    font.pixelSize: 14
+                    font.bold: true
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: parent.width
+                    text: isl.note?.body ?? ""
+                    textFormat: Text.PlainText
+                    color: Theme.muted
+                    font.family: Theme.sans
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                    visible: text !== ""
+                }
+            }
+
+            // Time left
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: -6
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width * isl.noteLeft
+                height: 2
+                radius: 1
+                color: Theme.accent
+                opacity: 0.6
+            }
+        }
+
         // ---- media card ---------------------------------------------------
         Item {
             id: media
             anchors.fill: parent
             anchors.margins: 16
-            // Fade in once the shape has mostly grown
             opacity: isl.mode === "media" && shape.height > 100 ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
 
-            // Keep the progress bar moving
             Timer {
                 running: media.visible && isl.playing
                 interval: 1000
@@ -209,88 +362,21 @@ Item {
                 onTriggered: isl.player?.positionChanged()
             }
 
-            ClippingRectangle {
-                id: art
-                width: 96
-                height: 96
-                anchors.verticalCenter: parent.verticalCenter
-                radius: 14
-                color: Theme.surfaceHi
-
-                Image {
-                    anchors.fill: parent
-                    source: isl.player?.trackArtUrl ?? ""
-                    fillMode: Image.PreserveAspectCrop
-                    asynchronous: true
-                }
+            MediaRow {
+                anchors.fill: parent
+                player: isl.player
+                artSize: 96
             }
+        }
 
-            Column {
-                anchors {
-                    left: art.right
-                    leftMargin: 16
-                    right: parent.right
-                    verticalCenter: parent.verticalCenter
-                }
-                spacing: 4
-
-                Text {
-                    width: parent.width
-                    text: isl.player?.trackTitle || "Unknown title"
-                    color: Theme.text
-                    font.family: Theme.sans
-                    font.pixelSize: 15
-                    font.bold: true
-                    elide: Text.ElideRight
-                }
-                Text {
-                    width: parent.width
-                    text: isl.player?.trackArtist || (isl.player?.identity ?? "")
-                    color: Theme.muted
-                    font.family: Theme.sans
-                    font.pixelSize: 12
-                    elide: Text.ElideRight
-                }
-
-                Item { width: 1; height: 6 }
-
-                // Progress
-                Rectangle {
-                    width: parent.width
-                    height: 4
-                    radius: 2
-                    color: Theme.dim
-                    visible: isl.player?.lengthSupported ?? false
-                    Rectangle {
-                        height: parent.height
-                        radius: 2
-                        color: Theme.accent
-                        width: isl.player && isl.player.length > 0
-                            ? parent.width * Math.min(1, isl.player.position / isl.player.length) : 0
-                    }
-                }
-
-                Item { width: 1; height: 4 }
-
-                Row {
-                    spacing: 22
-                    MediaButton {
-                        glyph: ""
-                        enabled: isl.player?.canGoPrevious ?? false
-                        onClicked: isl.player.previous()
-                    }
-                    MediaButton {
-                        glyph: isl.playing ? "" : ""
-                        enabled: isl.player?.canTogglePlaying ?? false
-                        onClicked: isl.player.togglePlaying()
-                    }
-                    MediaButton {
-                        glyph: ""
-                        enabled: isl.player?.canGoNext ?? false
-                        onClicked: isl.player.next()
-                    }
-                }
-            }
+        // ---- dashboard ----------------------------------------------------
+        Dash {
+            anchors.fill: parent
+            anchors.margins: 20
+            isl: isl
+            opacity: isl.mode === "dash" && shape.height > 300 ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
         }
     }
 }

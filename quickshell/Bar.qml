@@ -16,6 +16,8 @@ PanelWindow {
     exclusiveZone: Theme.barHeight
     color: "transparent"
     WlrLayershell.namespace: "shell-bar"
+    // Take the keyboard only while the dashboard is open (for Esc)
+    WlrLayershell.keyboardFocus: island.dashOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: Region {
         item: strip
@@ -43,6 +45,7 @@ PanelWindow {
 
     Island {
         id: island
+        barWindow: bar
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
     }
@@ -60,6 +63,8 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
         }
         Volume {}
-        Bell {}
+        Bell {
+            onClicked: m => { if (m.button !== Qt.RightButton) island.dashOpen = !island.dashOpen; }
+        }
     }
 }
