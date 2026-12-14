@@ -1,8 +1,6 @@
 -- Fixed home workspaces for my main apps.
 -- Find an app's class with `hyprctl clients` while it's open.
 
-local home = os.getenv("HOME")
-
 -- class pattern -> workspace. "silent" puts the window there without switching to it.
 local homes = {
     { class = "^herdr-app$",                    workspace = "1" },
@@ -23,11 +21,8 @@ for i = 1, 3 do
     hl.workspace_rule({ workspace = tostring(i), persistent = true })
 end
 
--- Launch everything at login. kitty starts first, while workspace 1 is focused,
--- so it lands there; the others follow their rules above.
+-- herdr, Firefox and Discord start from ~/.config/autostart (shared with GNOME);
+-- the rules above put them in place. kitty is Hyprland-only, so it starts here.
 hl.on("hyprland.start", function ()
     hl.exec_cmd("kitty")
-    hl.exec_cmd(home .. "/.local/bin/herdr-app")
-    hl.exec_cmd("firefox")
-    hl.exec_cmd("flatpak run com.discordapp.Discord")
 end)
