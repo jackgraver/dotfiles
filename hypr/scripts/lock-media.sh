@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Now-playing line for the lock screen. Prints "Nothing playing" when idle.
+# Now-playing lines for the lock screen.
 # Usage: lock-media.sh title|artist|status
 
 status=$(playerctl status 2>/dev/null)
 if [ -z "$status" ] || [ "$status" = "Stopped" ]; then
     case "$1" in
-        title) echo "Nothing playing" ;;
-        *) echo "" ;;
+        title)  echo "Nothing playing" ;;
+        status) echo "MEDIA" ;;
+        *)      echo "" ;;
     esac
     exit 0
 fi
@@ -14,5 +15,8 @@ fi
 case "$1" in
     title)  playerctl metadata --format '{{ trunc(title, 32) }}' ;;
     artist) playerctl metadata --format '{{ trunc(artist, 36) }}' ;;
-    status) [ "$status" = "Playing" ] && echo "▶ PLAYING" || echo "❚❚ PAUSED" ;;
+    status)
+        state=$([ "$status" = "Playing" ] && echo "PLAYING" || echo "PAUSED")
+        pos=$(playerctl metadata --format '{{ duration(position) }} / {{ duration(mpris:length) }}' 2>/dev/null)
+        echo "$state${pos:+  ·  $pos}" ;;
 esac
