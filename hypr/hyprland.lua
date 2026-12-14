@@ -107,7 +107,9 @@ hl.config({
         gaps_in  = 4,
         gaps_out = { top = 4, right = 8, bottom = 8, left = 8 },
 
-        border_size = 0, -- scripts/toggle-border.sh switches between 0 and 2
+        -- 1px border, hidden when a workspace has only one tiled window (rule below).
+        -- scripts/toggle-border.sh turns it off entirely and back on.
+        border_size = 1, -- toggle-border
 
         col = {
             active_border   = { colors = {"rgba(eeaee0ff)", "rgba(b49bffff)"}, angle = 45 },
@@ -130,6 +132,10 @@ hl.config({
         -- Change transparency of focused and unfocused windows
         active_opacity   = 1.0,
         inactive_opacity = 1.0,
+
+        -- Unfocused windows dim slightly, so focus is clear without borders
+        dim_inactive = true,
+        dim_strength = 0.12,
 
         shadow = {
             enabled      = true,
@@ -184,6 +190,11 @@ hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "
 -- uncomment all if you wish to use that.
 -- hl.workspace_rule({ workspace = "w[tv1]", gaps_out = 0, gaps_in = 0 })
 -- hl.workspace_rule({ workspace = "f[1]",   gaps_out = 0, gaps_in = 0 })
+hl.window_rule({
+    name  = "no-border-when-alone",
+    match = { float = false, workspace = "w[tv1]" },
+    border_size = 0,
+})
 -- hl.window_rule({
 --     name  = "no-gaps-wtv1",
 --     match = { float = false, workspace = "w[tv1]" },
@@ -232,6 +243,8 @@ hl.config({
         -- Any key or mouse movement wakes a screen that was turned off
         key_press_enables_dpms   = true,
         mouse_move_enables_dpms  = true,
+        -- An app that asks for focus (e.g. relaunching Discord from rofi) takes you to it
+        focus_on_activate        = true,
     },
 })
 

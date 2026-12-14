@@ -21,6 +21,18 @@ for i = 1, 3 do
     hl.workspace_rule({ workspace = tostring(i), persistent = true })
 end
 
+-- Opening a window on another workspace (say Discord from rofi while on 1) takes you
+-- there. Not during the first 20s after login/reload, so autostart apps land quietly.
+local loaded_at = os.time()
+
+hl.on("window.open", function (w)
+    if os.time() - loaded_at < 20 or not w or w.floating then return end
+    local ws = w.workspace
+    if ws and ws.id and not ws.visible and not ws.special then
+        hl.dispatch(hl.dsp.focus({ workspace = ws.id }))
+    end
+end)
+
 -- herdr, Firefox and Discord start from ~/.config/autostart (shared with GNOME);
 -- the rules above put them in place. kitty is Hyprland-only, so it starts here.
 hl.on("hyprland.start", function ()
