@@ -104,10 +104,10 @@ hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
     general = {
-        gaps_in  = 5,
-        gaps_out = 20,
+        gaps_in  = 4,
+        gaps_out = { top = 4, right = 8, bottom = 8, left = 8 },
 
-        border_size = 2,
+        border_size = 0, -- scripts/toggle-border.sh switches between 0 and 2
 
         col = {
             active_border   = { colors = {"rgba(eeaee0ff)", "rgba(b49bffff)"}, angle = 45 },
