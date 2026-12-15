@@ -2,59 +2,36 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 
-// The window is taller than the bar so the island has room to grow into a card;
-// the mask makes everything outside the bar strip and the island click-through.
+// The static strip across the top. The island lives in its own window
+// (IslandWindow.qml) so its animation only repaints that small window.
 PanelWindow {
     id: bar
+
+    property var island
 
     anchors {
         top: true
         left: true
         right: true
     }
-    implicitHeight: Theme.barHeight + Theme.cardRoom
+    implicitHeight: Theme.barHeight
     exclusiveZone: Theme.barHeight
-    color: "transparent"
+    color: Theme.bg
     WlrLayershell.namespace: "shell-bar"
-    // Take the keyboard only while the dashboard is open (for Esc)
-    WlrLayershell.keyboardFocus: island.dashOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-
-    mask: Region {
-        item: strip
-        Region { item: island.shape }
-    }
-
-    Rectangle {
-        id: strip
-        anchors {
-            top: parent.top
-            left: parent.left
-            right: parent.right
-        }
-        height: Theme.barHeight
-        color: Theme.bg
-    }
 
     Workspaces {
         anchors {
-            left: strip.left
+            left: parent.left
             leftMargin: 8
-            verticalCenter: strip.verticalCenter
+            verticalCenter: parent.verticalCenter
         }
-    }
-
-    Island {
-        id: island
-        barWindow: bar
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
     }
 
     Row {
         anchors {
-            right: strip.right
+            right: parent.right
             rightMargin: 8
-            verticalCenter: strip.verticalCenter
+            verticalCenter: parent.verticalCenter
         }
         spacing: 6
 
@@ -64,7 +41,9 @@ PanelWindow {
         }
         Volume {}
         Bell {
-            onClicked: m => { if (m.button !== Qt.RightButton) island.dashOpen = !island.dashOpen; }
+            onClicked: m => {
+                if (m.button !== Qt.RightButton && bar.island) bar.island.dashOpen = !bar.island.dashOpen;
+            }
         }
     }
 }

@@ -31,7 +31,7 @@ Item {
         visible: false
         property real value: 0
         SequentialAnimation on value {
-            running: orb.glowing
+            running: orb.glowing && orb.visible
             loops: Animation.Infinite
             NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
             NumberAnimation { to: 0; duration: 900; easing.type: Easing.InOutSine }

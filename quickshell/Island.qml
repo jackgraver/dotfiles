@@ -19,8 +19,8 @@ import QtQuick
 Item {
     id: isl
 
-    property var barWindow
-    readonly property alias shape: shape
+    // Windows that count as inside for the dashboard's click-outside-to-close
+    property var grabWindows: []
 
     // ---- data -------------------------------------------------------------
     SystemClock {
@@ -128,7 +128,7 @@ Item {
 
     // Clicking anywhere else closes the dashboard
     HyprlandFocusGrab {
-        windows: isl.barWindow ? [isl.barWindow] : []
+        windows: isl.grabWindows
         active: isl.dashOpen
         onCleared: isl.dashOpen = false
     }
@@ -142,10 +142,14 @@ Item {
     }
 
     // ---- size per mode ----------------------------------------------------
-    readonly property real headerW: headerRow.implicitWidth + 30
-    readonly property real wantW: mode === "dash" ? 660
-        : mode === "notif" ? Math.max(440, headerW)
-        : mode === "media" ? Math.max(400, headerW)
+    // Each card has a fixed size, so its layout never changes while the island springs
+    readonly property real dashW: 660
+    readonly property real notifW: 440
+    readonly property real mediaW: 400
+    readonly property real headerW: Math.round(headerRow.implicitWidth) + 30
+    readonly property real wantW: mode === "dash" ? dashW
+        : mode === "notif" ? Math.max(notifW, headerW)
+        : mode === "media" ? Math.max(mediaW, headerW)
         : headerW
     readonly property real body: mode === "dash" ? 344
         : mode === "notif" ? 78
@@ -153,21 +157,42 @@ Item {
         : 0
     readonly property real wantH: Theme.pillHeight + body
 
-    implicitWidth: shape.width
-    implicitHeight: shape.y + shape.height
+    // The springs run on these; the shape rounds them so its edges and text sit on whole pixels
+    property real curW: wantW
+    property real curH: wantH
+    // Growing uses a stiffer (faster) spring than shrinking
+    readonly property real growSpring: 4
+    readonly property real shrinkSpring: 3
+    property bool growingW: false
+    property bool growingH: false
+    onWantWChanged: growingW = wantW > curW
+    onWantHChanged: growingH = wantH > curH
+    Behavior on curW { SpringAnimation { spring: isl.growingW ? isl.growSpring : isl.shrinkSpring; damping: 0.36; epsilon: 0.4 } }
+    Behavior on curH { SpringAnimation { spring: isl.growingH ? isl.growSpring : isl.shrinkSpring; damping: 0.36; epsilon: 0.4 } }
+
+    // The window's input region follows this, not the animating shape: moving the
+    // region every frame makes the compositor redo it every frame
+    readonly property alias mask: maskBox
+    Item {
+        id: maskBox
+        x: Math.round((isl.width - width) / 2)
+        y: shape.y
+        width: isl.wantW
+        height: isl.wantH
+    }
+
+    implicitWidth: wantW
+    implicitHeight: shape.y + wantH
 
     Rectangle {
         id: shape
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: Math.round((isl.width - width) / 2)
         y: (Theme.barHeight - Theme.pillHeight) / 2
-        width: isl.wantW
-        height: isl.wantH
+        width: Math.round(isl.curW)
+        height: Math.round(isl.curH)
         radius: Math.min(height / 2, 22)
         color: Theme.surface
         clip: true
-
-        Behavior on width { SpringAnimation { spring: 3; damping: 0.36; epsilon: 0.4 } }
-        Behavior on height { SpringAnimation { spring: 3; damping: 0.36; epsilon: 0.4 } }
 
         transform: Scale {
             origin.x: shape.width / 2
@@ -202,7 +227,9 @@ Item {
 
             Row {
                 id: headerRow
-                anchors.centerIn: parent
+                // Centred on the island, not the springing shape, so it holds still
+                x: Math.round((isl.width - width) / 2) - shape.x
+                y: Math.round((parent.height - height) / 2)
                 spacing: 9
 
                 Text {
@@ -251,12 +278,11 @@ Item {
         Item {
             anchors {
                 top: header.bottom
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-                margins: 14
                 topMargin: 2
             }
+            x: Math.round((isl.width - width) / 2) - shape.x
+            width: isl.notifW - 28
+            height: 62
             opacity: isl.mode === "notif" && shape.height > 80 ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
@@ -348,12 +374,11 @@ Item {
             id: media
             anchors {
                 top: header.bottom
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-                margins: 16
                 topMargin: 4
             }
+            x: Math.round((isl.width - width) / 2) - shape.x
+            width: isl.mediaW - 32
+            height: 96
             opacity: isl.mode === "media" && shape.height > 110 ? 1 : 0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
@@ -376,12 +401,11 @@ Item {
         Dash {
             anchors {
                 top: header.bottom
-                left: parent.left
-                right: parent.right
-                bottom: parent.bottom
-                margins: 20
                 topMargin: 10
             }
+            x: Math.round((isl.width - width) / 2) - shape.x
+            width: isl.dashW - 40
+            height: 314
             isl: isl
             opacity: isl.mode === "dash" && shape.height > 320 ? 1 : 0
             visible: opacity > 0
