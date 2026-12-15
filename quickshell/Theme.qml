@@ -1,17 +1,30 @@
 pragma Singleton
 
 import Quickshell
+import Quickshell.Io
 import QtQuick
 
-// One place for colors, fonts and sizes. The "orb" palette comes from the
-// avatar (assets/avatar.svg); the lock screen and Hyprland borders use it too.
+// One place for colors, fonts and sizes. Backgrounds come from a palette
+// (switch live with `qs ipc call theme palette <name>`); the pink accents stay.
 Singleton {
-    readonly property color bg:         "#15111a"
-    readonly property color surface:    "#201a27"
-    readonly property color surfaceHi:  "#2b2334"
-    readonly property color dim:        "#3b3146"
-    readonly property color text:       "#f5eaf3"
-    readonly property color muted:      "#a596b0"
+    id: theme
+
+    property string palette: "mocha"
+    readonly property var palettes: ({
+        // Mocha, the dark theme of ~/Projects/portfolio
+        mocha:   { bg: "#231f1d", surface: "#2c2724", surfaceHi: "#36302b", dim: "#463e38", text: "#f1ead8", muted: "#9a8e82" },
+        // simple-track's dark neutrals
+        neutral: { bg: "#181715", surface: "#242321", surfaceHi: "#2d2c2a", dim: "#3d3c3a", text: "#e6e3dc", muted: "#a3a19a" },
+        plum:    { bg: "#15111a", surface: "#201a27", surfaceHi: "#2b2334", dim: "#3b3146", text: "#f5eaf3", muted: "#a596b0" },
+    })
+    readonly property var p: palettes[palette] ?? palettes.mocha
+
+    readonly property color bg:         p.bg
+    readonly property color surface:    p.surface
+    readonly property color surfaceHi:  p.surfaceHi
+    readonly property color dim:        p.dim
+    readonly property color text:       p.text
+    readonly property color muted:      p.muted
     readonly property color accent:     "#eeaee0"
     readonly property color accentDeep: "#d77cc4"
     readonly property color violet:     "#b49bff"
@@ -28,4 +41,13 @@ Singleton {
     readonly property int pillHeight: 26
     // Room under the bar the island can grow into
     readonly property int cardRoom:   400
+
+    IpcHandler {
+        target: "theme"
+        function palette(name: string): string {
+            if (!(name in theme.palettes)) return "palettes: " + Object.keys(theme.palettes).join(", ");
+            theme.palette = name;
+            return name;
+        }
+    }
 }

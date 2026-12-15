@@ -40,12 +40,10 @@ Item {
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property bool muted: sink?.audio?.muted ?? false
 
-    readonly property int wsId: Hyprland.focusedWorkspace?.id ?? 1
-
     // ---- state ------------------------------------------------------------
     property bool dashOpen: false
     property var note: null
-    property string flash: ""          // "volume" | "ws", shown for a moment
+    property string flash: ""          // "volume", shown for a moment
 
     readonly property string mode: dashOpen ? "dash"
         : note ? "notif"
@@ -73,7 +71,6 @@ Item {
     }
     onVolumeChanged: if (ready) show("volume", 1600)
     onMutedChanged: if (ready) show("volume", 1600)
-    onWsIdChanged: if (ready && flash !== "volume") show("ws", 1000)
 
     onDashOpenChanged: if (dashOpen) { note = null; shape.forceActiveFocus(); }
 
@@ -182,7 +179,7 @@ Item {
             }
         }
 
-        // ---- top row: orb, date and time, inline extras -------------------
+        // ---- top row: date and time, inline volume -------------------
         Item {
             id: header
             width: parent.width
@@ -193,10 +190,6 @@ Item {
                 anchors.centerIn: parent
                 spacing: 9
 
-                Orb {
-                    anchors.verticalCenter: parent.verticalCenter
-                    glowing: isl.playing
-                }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Qt.formatDateTime(isl.now, "ddd d  hh:mm")
@@ -234,25 +227,6 @@ Item {
                         color: Theme.muted
                         font.family: Theme.mono
                         font.pixelSize: 12
-                    }
-                }
-
-                // Workspace, inline
-                Row {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-                    visible: opacity > 0
-                    opacity: isl.mode === "ws" ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 140 } }
-
-                    Rectangle { width: 1; height: 12; color: Theme.dim; anchors.verticalCenter: parent.verticalCenter }
-                    Text {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: "Workspace " + isl.wsId
-                        color: Theme.accent
-                        font.family: Theme.sans
-                        font.pixelSize: 13
-                        font.bold: true
                     }
                 }
             }
