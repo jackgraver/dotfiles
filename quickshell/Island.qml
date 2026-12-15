@@ -112,9 +112,18 @@ Item {
         const n = note;
         if (!n) return;
         const act = n.actions.find(a => a.identifier === "default") ?? n.actions[0];
-        if (act) act.invoke();
-        else if (n.desktopEntry) Quickshell.execDetached(["gtk-launch", n.desktopEntry]);
-        endNote();
+        if (hover.hovered) holdMedia = true;
+        note = null;
+        // Opened means seen, so it leaves the dashboard list too. Invoking an action
+        // already dismisses it unless the app marked it resident.
+        if (act) {
+            const resident = n.resident;
+            act.invoke();
+            if (resident) n.dismiss();
+        } else {
+            if (n.desktopEntry) Quickshell.execDetached(["gtk-launch", n.desktopEntry]);
+            n.dismiss();
+        }
     }
 
     // Clicking anywhere else closes the dashboard
