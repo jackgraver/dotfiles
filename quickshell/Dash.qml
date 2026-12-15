@@ -136,7 +136,7 @@ Item {
                 width: buttons.bw
                 glyph: ""
                 label: "Settings"
-                onClicked: dash.run(["gnome-control-center"])
+                onClicked: dash.run(["env", "XDG_CURRENT_DESKTOP=GNOME", "gnome-control-center"])
             }
             QuickButton {
                 width: buttons.bw

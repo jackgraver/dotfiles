@@ -8,6 +8,13 @@ Item {
     property bool draggable: false
     signal moved(real value)
 
+    // Eases toward value when it changes, but starts filled in rather than growing from 0
+    property real shown: Math.max(0, Math.min(1, value))
+    Behavior on shown {
+        enabled: !drag.pressed
+        SpringAnimation { spring: 5; damping: 0.5; epsilon: 0.005 }
+    }
+
     implicitHeight: draggable ? 16 : 6
 
     Rectangle {
@@ -19,7 +26,7 @@ Item {
         color: Theme.dim
 
         Rectangle {
-            width: track.width * Math.max(0, Math.min(1, level.value))
+            width: track.width * level.shown
             height: parent.height
             radius: 3
             gradient: Gradient {
@@ -27,16 +34,12 @@ Item {
                 GradientStop { position: 0; color: level.dimmed ? Theme.muted : Theme.violet }
                 GradientStop { position: 1; color: level.dimmed ? Theme.muted : Theme.accent }
             }
-            Behavior on width {
-                enabled: !drag.pressed
-                SpringAnimation { spring: 5; damping: 0.5; epsilon: 0.3 }
-            }
         }
     }
 
     Rectangle {
         visible: level.draggable
-        x: track.width * Math.max(0, Math.min(1, level.value)) - width / 2
+        x: track.width * level.shown - width / 2
         anchors.verticalCenter: parent.verticalCenter
         width: drag.pressed || drag.containsMouse ? 14 : 10
         height: width

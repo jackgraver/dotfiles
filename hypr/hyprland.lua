@@ -314,7 +314,8 @@ hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 -- System settings (Wi-Fi, Bluetooth, sound, users); its Display/Keyboard pages do not affect Hyprland
-hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("gnome-control-center"))
+-- gnome-control-center quits unless it thinks it runs under GNOME
+hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("env XDG_CURRENT_DESKTOP=GNOME gnome-control-center"))
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 
 -- Move focus with mainMod + arrow keys
