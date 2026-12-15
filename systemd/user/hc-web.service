@@ -1,0 +1,7 @@
+[Unit]
+Description=hc-web: phone page for herdr-core sessions (toggled from herdr's "Mobile access")
+
+[Service]
+ExecStart=/usr/bin/python3 -I %h/Projects/hc-web/hc_web.py
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+Restart=on-failure

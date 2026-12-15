@@ -1,0 +1,11 @@
+[Unit]
+Description=Resume herdr agent sessions after restart
+
+[Service]
+ExecStart=%h/.local/bin/herdr-sessions daemon
+Restart=always
+RestartSec=5
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+
+[Install]
+WantedBy=default.target

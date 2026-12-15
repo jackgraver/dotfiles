@@ -10,3 +10,9 @@ My Fedora + Hyprland setup. Each folder is symlinked into `~/.config/`:
 
 The island's mode switching, bump animation and spring values are adapted from
 [DarkShadowShell](https://github.com/shadowww-dev/DarkShadowShell) (MIT).
+
+## Install
+
+`./install.sh` symlinks everything into `~/.config` (existing files are kept as `.bak`).
+Also covered: `foot/`, `starship.toml`, `git/ignore` and the user systemd units
+in `systemd/user/` (enable with `systemctl --user enable --now herdr-sessions`).

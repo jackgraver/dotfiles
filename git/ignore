@@ -1,0 +1,2 @@
+# Per-machine: git worktrees created under <repo>/.claude/worktrees/
+.claude/worktrees/
