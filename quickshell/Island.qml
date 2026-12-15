@@ -198,7 +198,7 @@ Item {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDateTime(isl.now, "ddd d  hh:mm")
+                    text: Qt.formatDateTime(isl.now, "ddd d  h:mm AP")
                     color: Theme.text
                     font.family: Theme.mono
                     font.pixelSize: 13

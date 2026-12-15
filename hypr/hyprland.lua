@@ -275,6 +275,8 @@ hl.config({
 
         follow_mouse = 1,
 
+        repeat_delay = 500, -- ms before a held key repeats, as in GNOME
+
         -- Mouse matches GNOME (Settings > Mouse): speed -0.667, default (adaptive) acceleration,
         -- no natural scrolling. Both pass these to libinput, so the numbers mean the same thing.
         sensitivity   = -0.667,
