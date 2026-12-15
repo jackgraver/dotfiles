@@ -317,6 +317,8 @@ hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 -- gnome-control-center quits unless it thinks it runs under GNOME
 hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("env XDG_CURRENT_DESKTOP=GNOME gnome-control-center"))
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
+-- Dictation, same key as the GNOME custom shortcut (the voxtype daemon runs as a user service)
+hl.bind("CTRL + space", hl.dsp.exec_cmd("voxtype record toggle"))
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
