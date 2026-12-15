@@ -47,7 +47,7 @@ Item {
 
     readonly property string mode: dashOpen ? "dash"
         : note ? "notif"
-        : (hover.hovered && player) ? "media"
+        : (hover.hovered && player && !holdMedia) ? "media"
         : flash !== "" ? flash
         : "idle"
 
@@ -103,8 +103,11 @@ Item {
     onNoteLeftChanged: if (noteLeft <= 0.001 && note) endNote()
     function endNote() {
         if (note?.transient) note.expire();
+        // The pointer is usually still on the island: don't switch to the media card until it leaves
+        if (hover.hovered) holdMedia = true;
         note = null;
     }
+    property bool holdMedia: false
     function openNote() {
         const n = note;
         if (!n) return;
@@ -166,7 +169,10 @@ Item {
 
         Keys.onEscapePressed: isl.dashOpen = false
 
-        HoverHandler { id: hover }
+        HoverHandler {
+            id: hover
+            onHoveredChanged: if (!hovered) isl.holdMedia = false
+        }
 
         // Click the island: open a notification, or toggle the dashboard from the top row
         MouseArea {
