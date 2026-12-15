@@ -9,7 +9,7 @@ import QtQuick
 Singleton {
     id: theme
 
-    property string palette: "mocha"
+    property string palette: "neutral"
     readonly property var palettes: ({
         // Mocha, the dark theme of ~/Projects/portfolio
         mocha:   { bg: "#231f1d", surface: "#2c2724", surfaceHi: "#36302b", dim: "#463e38", text: "#f1ead8", muted: "#9a8e82" },
@@ -17,7 +17,7 @@ Singleton {
         neutral: { bg: "#181715", surface: "#242321", surfaceHi: "#2d2c2a", dim: "#3d3c3a", text: "#e6e3dc", muted: "#a3a19a" },
         plum:    { bg: "#15111a", surface: "#201a27", surfaceHi: "#2b2334", dim: "#3b3146", text: "#f5eaf3", muted: "#a596b0" },
     })
-    readonly property var p: palettes[palette] ?? palettes.mocha
+    readonly property var p: palettes[palette] ?? palettes.neutral
 
     readonly property color bg:         p.bg
     readonly property color surface:    p.surface
