@@ -325,6 +325,10 @@ hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("env XDG_CURRENT_DESKTOP=GNOME gnome-
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 -- Dictation, same key as the GNOME custom shortcut (the voxtype daemon runs as a user service)
 hl.bind("CTRL + space", hl.dsp.exec_cmd("voxtype record toggle"))
+-- Discord toggle mute: Right Ctrl. keyd (/etc/keyd/default.conf) sends it as F14,
+-- which the default XKB keymap turns into XF86Launch5.
+-- Discord registers this through the GlobalShortcuts portal; Hyprland only fires it with a bind.
+hl.bind("XF86Launch5", hl.dsp.global("com.discordapp.Discord:discord-toggle-mute"))
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
