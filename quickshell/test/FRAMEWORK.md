@@ -11,8 +11,8 @@ test/run                      everything: unit, then e2e
 test/run clipboard run        some areas (a file's name in e2e/ or unit/), or unit / e2e
 test/run --grep @motion       tests whose "area title" matches (regex, any case)
 test/run --list               what would run
-test/run --headless           e2e in a hidden test compositor, not the live desktop
-test/run --headless --shell D   …testing the shell in folder D (default: the one next to test/)
+test/run --shell D            test the shell in folder D (default: the one next to test/)
+test/run --live               e2e on the real desktop (real pointer) instead of hidden
 test/mutants                  do the tests catch real bugs? (below)
 ```
 
@@ -111,11 +111,12 @@ Considered:
   there (input region, focus grab, layer keyboard focus, notifications re-arriving).
   Fine for component tests, not a replacement for outside-in e2e.
 
-## Isolation: the test compositor (`--headless`)
+## Isolation: the test compositor (the default)
 
-Tried 2026-12-15; works. `test/run --headless` runs the e2e in a second Hyprland with
+Tried and made the default 2026-12-15. `test/run` runs the e2e in a second Hyprland with
 its own qs: the real desktop shows nothing, the real pointer and keyboard are never
-touched, the user can keep working, and a run takes ~16s instead of ~40s.
+touched, the user can keep working, and a run takes ~20s instead of ~40s. `--live`
+runs on the real desktop (real media players and notifications, real monitors).
 
 - **Not truly headless.** Hyprland 0.57.2 can't run headless alone: its headless backend
   has no GPU handle, so it dies with "no allocator available" unless a DRM session or a
@@ -123,49 +124,68 @@ touched, the user can keep working, and a run takes ~16s instead of ~40s.
   `HYPRLAND_HEADLESS_ONLY=1`, which is newer than 0.57.2.) So it's *nested*: the real
   Hyprland launches it (`hl.dsp.exec_cmd` with rules) as a floating 1920x1080 window on
   `special:island-test`, never shown, no focus taken. Frames and animations still run
-  there (the @motion checks pass).
-- `headless/start.sh`: private D-Bus (its notification server and tray don't take over
-  the real ones), `HYPRLAND_NO_SD_*` (otherwise it exports its WAYLAND_DISPLAY to the
-  user's systemd environment and starts hyprland-session.target), `ISLAND_TEST=1` on its
-  processes. `headless/hyprland.lua`: the user's config minus its autostart, plus one
-  output and `qs`.
+  there (the @motion checks pass). The real Hyprland is found from its runtime folder
+  (`$XDG_RUNTIME_DIR/hypr/*/hyprland.lock`), so no live shell is needed.
+- **A snapshot of the shell.** Each run copies the shell (minus `test/`) to a temp
+  folder at the start and runs qs from there: qs reloads on every save in its folder,
+  and someone may be editing it during the run. A run tests what was on disk when it
+  started. Its state files (history, counts) are the copy's, not the user's.
+- **Runs at the same time don't mix.** `headless/start.sh` marks the compositor and its
+  qs with the run's token (`ISLAND_TEST=<token>`); a run only finds, talks to and stops
+  its own. Also: private D-Bus (its notification server and tray don't take over the
+  real ones), `HYPRLAND_NO_SD_*` (otherwise it exports its WAYLAND_DISPLAY to the user's
+  systemd environment and starts hyprland-session.target). `headless/hyprland.lua`: the
+  user's config minus its autostart, plus one output and `qs -p <snapshot>`.
 - **Input: `headless/vinput`** (C, built on first use by `build.sh`): Wayland's virtual
   pointer and keyboard, over stdin like dotool. dotool can't reach a nested compositor
   (it reads no real devices); wtype types fine but its custom keymap never matches a
   bind, because Hyprland applies its own layout to every keyboard. vinput sends the
   standard us keymap and real key codes.
-- Stopped by SIGTERM to its own pid, checked for the mark first. Never `hl.dsp.exit()`:
+- **Media and notifications**: `headless/fake-player.py` is an MPRIS player on the
+  private bus (`lib/media.ts`, `startPlayer()`); `notify-send` reaches the test qs. Tests
+  that need these, or reload the shell, check `shell.isTest` and skip live.
+- **Not isolated: the machine.** The nested qs runs in the user's login session, so its
+  Lock/Suspend buttons, `systemctl`, `loginctl` and audio (pipewire) are the real ones.
+  Tests never click inside the dashboard body.
+- Stopped by SIGTERM to its own pid, checked for the token first. Never `hl.dsp.exit()`:
   sent to the wrong instance that ends the user's session.
-- Differences from live: no media player (private bus), so the media-card test skips;
-  no real notifications arrive; one monitor. Clipboard, focus grab, global shortcuts,
-  layer keyboard focus, a terminal to paste into: all real.
-- Live mode stays the default (the real desktop, real players); it now skips any qs
-  that isn't ours (voxtype's, a nested one) by asking for the island's state.
+- Live mode finds the user's qs by asking each one for the island's state (voxtype runs
+  qs too; `qs ipc` exits 0 even for a missing target) and skips nested ones.
 - Next, if wanted: a truly invisible host (cage/sway/weston headless, all in Fedora's
   repos, none installed) for Hyprland to nest in, or a newer Hyprland with headless-only.
 
 ## Do the tests catch bugs? (`test/mutants`)
 
 `test/mutants [name…]` puts real bugs back into a copy of the shell, one at a time, and
-runs the e2e headless against it (`--headless --shell DIR`); every one must fail. A
-clean copy runs first and must pass. Mutants live in `lib/mutants.ts`; add one when a
-bug is fixed. As of 2026-12-15, all 6 caught:
+runs the e2e against it (`--shell DIR`); every one must fail. A clean copy runs first
+and must pass. Mutants live in `lib/mutants.ts`; add one when a bug is fixed. As of
+2026-12-15, all 11 caught:
 
 | mutant | caught by |
 |---|---|
 | hover-edge: input region starts at the pill, not the screen edge | top edge counts; clicking the top edge opens it |
 | no-reach: no margin around the open dashboard | 40px to the side keeps it open |
 | no-leave-grace: leaving closes the dashboard at once | clicking the date opens it (the compositor's brief leave closes it) |
-| card-follows-bouncy-spring: no only-rises guard + bouncier spring | dash card only rises (dips listed) |
+| card-follows-spring: no only-rises guard on cards | the bar panels' @motion checks (their spring dips to 0.999) |
+| card-follows-bouncy-spring: no guard + a bouncier spring | dash card only rises (dips listed) |
 | grab-both-windows: focus grab holds the bar too while typing | typing fills the field |
 | terminal-ctrl-v: terminals get Ctrl+V | Enter pastes into the window you were in |
+| notification-repop: kept notifications pop up again after a reload | it doesn't show in the island again |
+| no-hold-media: closing the dashboard brings the media card straight back | no media card while still on the island |
+| test-writes-history: test mode saves commands to the history | the history file is untouched |
+| clipboard-var-history: clipboard history in a `var` | the history survives the reload |
 
-- The guard alone isn't a mutant: today's `Motion.grow` overshoots (376px) and settles
-  from above (370), never dropping below "fits", so without the guard nothing visible
-  changes. With damping 0.08 and the guard kept, the @motion checks pass (control).
-- Not covered by any test yet: notifications re-shown after a reload (`lastGeneration`;
-  no notifications headless), `holdMedia` (no media player headless), test mode keeping
-  stores from writing to disk, a leaving card taking clicks (`enabled: active`).
+- The dashboard alone can't show the guard's job: `Motion.grow` overshoots (376px) and
+  settles from above (370), and reopening it mid-close doesn't dip either (that test
+  stays as a regression check). The bar panels' spring does dip. With damping 0.08 and
+  the guard kept, the dashboard's @motion checks pass (control).
+- Bugs the new tests found when first run: history and launch counts kept a test's
+  changes when there was no file yet; clipboard history was lost on every reload (a
+  `var` in PersistentProperties); a reload during a test wiped the clipboard history
+  when the test ended.
+- Not tested: a leaving card taking clicks (`enabled: active`). No clickable dashboard
+  part sits under an incoming card today (the input region shrinks to the new card at
+  once), and clicking into the dashboard could hit Lock or Suspend.
 
 ## Order
 
@@ -173,7 +193,7 @@ bug is fixed. As of 2026-12-15, all 6 caught:
    `expect.poll` instead of sleeps. Delete `island-e2e.sh` once it matches.
 2. Failure artifacts (snapshot, state, log).
 3. Tags and `--grep`; `test/run` shortcuts.
-4. Headless Hyprland experiment: done, see above (`--headless`).
+4. Headless Hyprland: done, the default (see "Isolation").
 5. Maybe: golden screenshots for visual regression (hide the clock).
 
 ## What exists already (searched 2026-12-15)

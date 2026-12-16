@@ -11,16 +11,27 @@ continuing; delete it once it's no longer useful.
 - Don't hand screenshots to the user; checking things yourself is fine.
 - **Tests leave no trace.** `services/TestMode.qml`: the e2e calls
   `qs ipc call test start` before each test (and `stop` when the run ends, however
-  it ends; it also ends by itself after 2 min). Every store that saves to disk (run history now, launch counts
-  next) must skip writing while `TestMode.on` and reload from disk when it ends.
-  The e2e also never clicks a notification showing in the island.
+  it ends; it also ends by itself after 2 min; it survives shell reloads). Every store
+  that saves to disk must skip writing while `TestMode.on`, and act on
+  `TestMode.ended` (reload from disk; a missing file means empty), never on `on`
+  changing: a reload restoring `on` isn't a test starting.
+  The e2e never clicks a notification showing in the island, and never clicks inside
+  the dashboard body: its Lock and Suspend buttons act on the real machine even from
+  the test compositor.
+- PersistentProperties: typed values only (`list<string>`, `bool`, …). A `var` holding a
+  JS array comes back empty after a reload (it belonged to the old shell's engine).
 - After every change: make sure the live shell reloaded (below), then run
   `test/motion-lint.sh` and `test/run` before reporting back.
 - `test/run` (unit + e2e; `test/run clipboard`, `--grep @motion`, `--list`; see
-  `test/FRAMEWORK.md`) moves the user's real mouse for ~40s and stops itself
-  ("the mouse moved during the run") if they touch it; just rerun. Run it as
+  `test/FRAMEWORK.md`) runs the e2e in a hidden nested Hyprland by default, against a
+  snapshot of the shell next to `test/` taken at the start (`--shell DIR` for another,
+  e.g. a worktree's), so the user's pointer, keyboard and desktop are untouched.
+  `--live` runs on the real desktop instead (moves the real mouse; stops if they touch
+  it). Several runs at once are fine (each marks its own compositor). Run it as
   `/home/jack/dotfiles/quickshell/test/run` (no pipes). A failed e2e test leaves a
   snapshot of the island, its state and the log tail in `test/artifacts/`.
+- `test/mutants` puts real bugs back into a copy of the shell and checks the tests
+  fail for each: add a mutant for every bug fixed.
 
 ## Layout
 
@@ -87,10 +98,9 @@ part needs it. The island stays a sibling of `bar/` (own window, own state).
 
 ## Open issues
 
-- **Test framework**: built (`test/FRAMEWORK.md`). `test/run --headless` runs the e2e
-  in a hidden nested Hyprland (own qs, virtual input via `test/headless/vinput`): no
-  mouse moved, ~16s. Live stays the default. Undecided: make headless the default.
-  `test/mutants` checks the tests catch real bugs (6 of 6); add a mutant per fixed bug.
+- **Test framework**: built (`test/FRAMEWORK.md`); headless is the default. Not tested:
+  a leaving card taking clicks (`enabled: active`): no clickable dashboard part sits
+  under an incoming card today, and clicking into the dashboard is unsafe (above).
 - **Auto-paste**: Super+V's Enter pastes (Ctrl+Shift+V for terminals, Ctrl+V
   otherwise). The terminal path passes in the e2e; the non-terminal (Ctrl+V) path
   is untested.
@@ -161,7 +171,7 @@ Not checked by eye by Claude (no grim): icon sizes, row look.
   conversions, `qalc` would be the next step (not installed).
 - **Clipboard history**: `services/Clipboard.qml` watches copies (`wl-paste --watch`,
   text only, last 50, skips password-manager secrets), in memory only
-  (PersistentProperties: survives reloads, not logout). `island/ClipCard.qml`,
+  (PersistentProperties, typed list: survives reloads, not logout; e2e-tested). `island/ClipCard.qml`,
   Super+Shift+V (Super+V is toggle-floating). Enter makes it the copy (no
   auto-paste yet); Shift+Delete forgets one. In test mode the list is snapshotted
   and restored, and the e2e puts the clipboard back.
