@@ -41,6 +41,8 @@ test("clipboard history from before the test survives a reload during it", async
     await clipboard.copy("e2e-during-the-test");
     await shell.ipc("test", "reload");
     await expect(async () => (await shell.ipc("test", "isOn")) === "true", "test mode survives the reload").toBe(true);
+    await expect(async () => (await island.state()).clip.slice(0, 2), "the history survives the reload")
+        .toBe(["e2e-during-the-test", "e2e-from-before"]);
     await shell.ipc("test", "stop");
     await expect(async () => (await island.state()).clip.slice(0, 2), "after the test, the history is as it was before it")
         .toSatisfy(items => items[0] === "e2e-from-before" && !items.includes("e2e-during-the-test"), "to start with e2e-from-before, without e2e-during-the-test");

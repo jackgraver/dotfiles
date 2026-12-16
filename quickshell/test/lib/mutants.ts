@@ -41,6 +41,26 @@ const MUTANTS: Mutant[] = [
         ],
     },
     {
+        name: "card-follows-spring", bug: "no only-rises guard on cards (with today's springs)",
+        edits: edit("components/Card.qml", "reached = Math.max(reached, room)", "reached = room"),
+    },
+    {
+        name: "notification-repop", bug: "notifications kept over a reload pop up again",
+        edits: edit("services/Notifs.qml", "if (n.lastGeneration) return;", ""),
+    },
+    {
+        name: "no-hold-media", bug: "closing the dashboard on the island brings the media card straight back",
+        edits: edit("island/Island.qml", "// Closing it means done with the island: no media card until the pointer comes back\n            holdMedia = true;", ""),
+    },
+    {
+        name: "test-writes-history", bug: "commands run in test mode are saved to the history",
+        edits: edit("island/RunCard.qml", "if (!TestMode.on) store.setText(JSON.stringify(history));", "store.setText(JSON.stringify(history));"),
+    },
+    {
+        name: "clipboard-var-history", bug: "clipboard history in a var: empty after every reload",
+        edits: edit("services/Clipboard.qml", "property list<string> items: []", "property var items: []"),
+    },
+    {
         name: "grab-both-windows", bug: "while typing, the focus grab holds the bar too, and keys never arrive",
         edits: edit("island/Island.qml", "windows: isl.tool !== \"\" ? isl.grabWindows.slice(0, 1) : isl.grabWindows", "windows: isl.grabWindows"),
     },

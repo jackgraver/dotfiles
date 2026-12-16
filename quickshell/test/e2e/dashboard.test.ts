@@ -54,3 +54,19 @@ test("cards only rise while it opens, and all go when it closes @motion", async 
     await expect.steady(island.mode, "no media card while still on the island", 400).toBe("idle");
     await expect(island.cards("volume", "note", "media", "dash"), "no card at all").toBe([0, 0, 0, 0]);
 });
+
+// The case the cards' only-rises guard is for: reopened while it closes, the island is
+// still shrinking (and bouncing) as the dash card comes back in
+test("reopening it while it closes doesn't flicker @motion", async ({ island, mouse }) => {
+    await island.waitForNoNotification();
+    const pill = await island.pill();
+    await mouse.click(pill.x, pill.y);
+    await expect(island.card("dash"), "it opens fully").toBe(1);
+    await mouse.click();
+    await expect(island.dashOpen, "clicking the top row closes it").toBe(false);
+    await expect(async () => (await island.state()).shape.h, "the island starts shrinking").toSatisfy(h => h < 360, "to be under 360px");
+    const reopening = await record(1200, () => mouse.click());
+    await expect(island.dashOpen, "clicking again reopens it").toBe(true);
+    cards(reopening).onlyRises("dash", "dash card only rises while it comes back");
+    cards(reopening).endsAt("dash", 1, "dash card is fully shown again");
+});
