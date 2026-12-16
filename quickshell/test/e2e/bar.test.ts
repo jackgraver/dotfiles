@@ -119,11 +119,20 @@ test("lock runs on the first click", async t => {
     await expect(bar.open("power"), "the panel closes").toBe(false);
 });
 
-test("the power panel's first row sits beside the pill's face", async t => {
+for (const p of ["audio", "power"] as Panel[]) {
+    test(`the ${p} pill's face fades out while its panel is open`, async t => {
+        await open(t, p);
+        await expect(async () => (await t.bar.state())[p].face, "the face is gone").toBe(0);
+        await t.keyboard.press("esc");
+        await closesOntoPill(t, p);
+        await expect(async () => (await t.bar.state())[p].face, "the face is back").toBe(1);
+    });
+}
+
+test("the power tiles sit in one row under the header", async t => {
     await open(t, "power");
-    const s = (await t.bar.state()).power;
-    const faceLeft = s.shape.x + s.shape.w - s.pill.w;
-    const lock = s.actions.lock;
-    await expect(lock.y < s.pill.y + s.pill.h, "Lock is in the top row").toBe(true);
-    await expect(lock.x + lock.w <= faceLeft, "Lock stops before the face").toBe(true);
+    const { actions: a, pill } = (await t.bar.state()).power;
+    await expect(a.lock.y === a.hibernate.y && a.hibernate.y === a.shutdown.y, "one row").toBe(true);
+    await expect(a.lock.x < a.hibernate.x && a.hibernate.x < a.shutdown.x, "lock, hibernate, shut down").toBe(true);
+    await expect(a.lock.y > pill.y + pill.h, "below the top row").toBe(true);
 });

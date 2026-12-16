@@ -10,7 +10,7 @@ export type Action = "lock" | "hibernate" | "shutdown";
 export interface Box { x: number; y: number; w: number; h: number }
 
 export interface PanelState {
-    open: boolean; visible: boolean; progress: number;
+    open: boolean; visible: boolean; progress: number; face: number;
     pill: Box; shape: Box; mask: Box;
 }
 export interface State {

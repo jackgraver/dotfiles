@@ -9,9 +9,9 @@ import qs.components
 // own above the bar (like the island's), its top right corner on the pill's. The
 // shape starts as the pill, with the pill's face drawn in its top right corner, and
 // springs down and to the left into the panel; the content shows as a Card once the
-// shape is most of the way there. The content starts at the top, beside the face:
-// its first row must leave the face's corner (`pill.width` from the right) free. Clicking outside (anywhere but the bar) or Escape asks to
-// close it through dismissed(); the top row acts as the pill.
+// shape is most of the way there, and the face fades as the content comes in.
+// Clicking outside (anywhere but the bar) or Escape asks to close it through
+// dismissed(); the face's corner still acts as the pill, so content leaves it free.
 PanelWindow {
     id: pop
     required property Item pill
@@ -19,9 +19,6 @@ PanelWindow {
     property bool open: false
     // What the pill shows, drawn again in the panel's top row
     property Component face
-    // Space around the content; above it, so its first row lines up with the face
-    property int padding: 14
-    property int topPadding: 6
     default property alias content: body.data
     signal dismissed
 
@@ -86,7 +83,7 @@ PanelWindow {
     }
     function state() {
         return {
-            open: open, visible: visible, progress: card.progress,
+            open: open, visible: visible, progress: card.progress, face: 1 - card.progress,
             pill: { x: Math.round(pillAt.x), y: Math.round(pillAt.y), w: pill.width, h: pill.height },
             shape: boxOf(shape), mask: boxOf(maskBox)
         };
@@ -114,8 +111,7 @@ PanelWindow {
             Column {
                 id: body
                 anchors.right: parent.right
-                padding: pop.padding
-                topPadding: pop.topPadding
+                padding: 14
                 spacing: 10
                 focus: true
                 Keys.onEscapePressed: pop.dismissed()
@@ -130,6 +126,8 @@ PanelWindow {
             Loader {
                 anchors.centerIn: parent
                 sourceComponent: pop.face
+                opacity: 1 - card.progress
+                visible: opacity > 0
             }
             MouseArea {
                 anchors.fill: parent

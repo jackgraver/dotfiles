@@ -39,14 +39,14 @@ continuing; delete it once it's no longer useful.
 shell.qml                          one bar + one island per screen
 Theme.qml  Motion.qml  MOTION.md   design: colours/fonts, motion values + principles
 Fade.qml Feedback.qml Spring.qml   motion building blocks (use these, never bare numbers)
-components/  Icon, Level, Card         shared widgets
+components/  Icon, Level, Card, Orb       shared widgets
 services/    Notifs, Clipboard,    notification server, clipboard history (no UI);
              TestMode              test mode
 bar/         Bar, Workspaces, Tray, Pill, Quiet, Volume + AudioPanel,
              Power, BarPanel (a pill growing into a panel, own layer window like the island's)
 island/      IslandWindow, Island, Card, RunCard, AppsCard, ClipCard, match.js, calc.js,
              Dash, Calendar,
-             MediaRow, MediaButton, QuickButton, Orb
+             MediaRow, MediaButton, QuickButton
 test/        run, motion-lint.sh, lib/ (framework), e2e/ and unit/ *.test.ts
 ```
 
