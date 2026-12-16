@@ -107,7 +107,12 @@ async function main() {
             cleanups = [];
             try {
                 if (t.kind === "e2e") {
-                    if (!session) { session = true; await openSession({ headless: opts.headless, shell: opts.shell }); }
+                    if (!session) {
+                        session = true;
+                        // Without a shell to talk to, every test would fail the same way: stop
+                        await openSession({ headless: opts.headless, shell: opts.shell })
+                            .catch(e => { throw new Interrupted(`couldn't start the e2e session: ${(e as Error).message}`); });
+                    }
                     await beforeEach();
                 }
                 await withTimeout(Promise.resolve(t.fn(makeContext(cleanups))), TIMEOUT);

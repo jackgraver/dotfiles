@@ -3,7 +3,8 @@
 // on its own (no GPU allocator without a session or a parent compositor), so this is
 // as headless as it gets: the real desktop shows nothing, its pointer and keyboard are
 // never touched, and the test's input goes to the nested one only (vinput).
-import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { environ, run, shell, sleep } from "./shell.ts";
@@ -12,6 +13,9 @@ const START = join(dirname(fileURLToPath(import.meta.url)), "../headless/start.s
 const WORKSPACE = "special:island-test";
 
 let instance: { sig: string; pid: number } | null = null;
+let snapshot = "";
+// Marks this run's compositor and its qs: other runs may have theirs up at the same time
+const RUN = `${process.pid}-${Date.now()}`;
 
 const hyprDir = () => join(process.env.XDG_RUNTIME_DIR ?? `/run/user/${process.getuid!()}`, "hypr");
 const alive = (pid: number) => existsSync(`/proc/${pid}`);
@@ -28,12 +32,16 @@ async function until<T>(what: string, ms: number, get: () => Promise<T | undefin
 
 // `shellDir`: the folder of the shell to test (holding shell.qml)
 export async function startHeadless(shellDir: string): Promise<void> {
-    if (/['"\\]/.test(shellDir)) throw new Error(`can't pass a shell folder with quotes: ${shellDir}`);
+    // A copy, taken now: qs reloads on every save in the folder it runs from, and
+    // someone may be editing the real one during the run
+    snapshot = mkdtempSync(join(tmpdir(), "island-shell-"));
+    cpSync(shellDir, snapshot, { recursive: true, filter: src => src !== join(shellDir, "test") });
+    shellDir = snapshot;
     // Launched by the real Hyprland, so the window rules put it out of sight
-    await shell.connect();
+    realSession();
     const before = new Set(readdirSync(hyprDir()));
     const rules = `{ workspace = "${WORKSPACE} silent", no_initial_focus = true, float = true, size = "1920 1080" }`;
-    const command = `ISLAND_TEST_SHELL='${shellDir}' ${START}`;
+    const command = `ISLAND_TEST_RUN=${RUN} ISLAND_TEST_SHELL='${shellDir}' ${START}`;
     const answer = await run("hyprctl", ["dispatch", `hl.dsp.exec_cmd("${command}", ${rules})`]);
     if (answer.trim() !== "ok") throw new Error(`hyprctl: ${answer.trim()}`);
 
@@ -42,7 +50,7 @@ export async function startHeadless(shellDir: string): Promise<void> {
             const lock = join(hyprDir(), sig, "hyprland.lock");
             if (!existsSync(lock) || !existsSync(join(hyprDir(), sig, ".socket.sock"))) continue;
             const [pid, wayland] = readFileSync(lock, "utf8").split("\n");
-            if (pid && wayland && environ(pid).ISLAND_TEST === "1") return [sig, Number(pid), wayland] as const;
+            if (pid && wayland && environ(pid).ISLAND_TEST === RUN) return [sig, Number(pid), wayland] as const;
         }
     });
     instance = { sig, pid };
@@ -50,20 +58,38 @@ export async function startHeadless(shellDir: string): Promise<void> {
     process.env.WAYLAND_DISPLAY = wayland;
 
     await until("its qs never came up", 15_000, async () => {
-        await shell.connect({ test: true });
+        await shell.connect({ run: RUN });
         return JSON.parse(await shell.ipc("island", "state")).mode;
     });
     // The island ignores the values that arrive at startup for a moment (Motion.startupQuiet)
     await sleep(2000);
 }
 
+// Talk to the user's Hyprland: the one whose instance isn't a nested test compositor.
+// From its own files, so this works with no live shell running.
+function realSession(): void {
+    for (const sig of readdirSync(hyprDir())) {
+        const lock = join(hyprDir(), sig, "hyprland.lock");
+        if (!existsSync(lock)) continue;
+        const [pid, wayland] = readFileSync(lock, "utf8").split("\n");
+        const env = environ(pid);
+        if (!pid || !wayland || !alive(Number(pid)) || env.ISLAND_TEST !== undefined || env.HYPRLAND_NO_SD_VARS === "1") continue;
+        process.env.HYPRLAND_INSTANCE_SIGNATURE = sig;
+        process.env.WAYLAND_DISPLAY = wayland;
+        return;
+    }
+    throw new Error("no running Hyprland to start the test compositor in");
+}
+
 export async function stopHeadless(): Promise<void> {
+    if (snapshot) rmSync(snapshot, { recursive: true, force: true });
+    snapshot = "";
     if (!instance) return;
     const { sig, pid } = instance;
     instance = null;
     // By its pid, and only if it's marked as the test's: an exit dispatch sent to the
     // wrong instance would end the user's session
-    if (!alive(pid) || environ(pid).ISLAND_TEST !== "1") return;
+    if (!alive(pid) || environ(pid).ISLAND_TEST !== RUN) return;
     process.kill(pid, "SIGTERM");
     for (let i = 0; i < 50 && alive(pid); i++) await sleep(100);
     rmSync(join(hyprDir(), sig), { recursive: true, force: true });

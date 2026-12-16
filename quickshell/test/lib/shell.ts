@@ -45,14 +45,16 @@ export const shell = {
     isTest: false,
 
     // Works from a shell outside Hyprland too: the session's variables come from qs
-    // itself. `test` picks the qs in the test compositor (headless/start.sh marks it).
-    async connect({ test = false } = {}): Promise<void> {
+    // itself. `run` picks the qs in this run's test compositor (headless/start.sh marks
+    // its processes with the run's token); without it, the live one.
+    async connect({ run: token = "" } = {}): Promise<void> {
+        const test = token !== "";
         const pids = (await run("pgrep", ["-x", "qs"]).catch(() => "")).split("\n").filter(Boolean);
         // Other shells run qs too (voxtype's): the one with an island is ours
         let pid: string | undefined;
         // A nested Hyprland's (HYPRLAND_NO_SD_VARS, headless/start.sh) is never the live one
-        const nested = (p: string) => environ(p).ISLAND_TEST === "1" || environ(p).HYPRLAND_NO_SD_VARS === "1";
-        for (const p of pids.filter(p => (test ? environ(p).ISLAND_TEST === "1" : !nested(p)))) {
+        const nested = (p: string) => environ(p).ISLAND_TEST !== undefined || environ(p).HYPRLAND_NO_SD_VARS === "1";
+        for (const p of pids.filter(p => (test ? environ(p).ISLAND_TEST === token : !nested(p)))) {
             // qs exits 0 even for a target it doesn't have: the answer must be the state
             const answers = await run("qs", ["ipc", "--pid", p, "call", "island", "state"]).then(o => o.startsWith("{"), () => false);
             if (answers) { pid = p; break; }
@@ -65,7 +67,11 @@ export const shell = {
     },
 
     async ipc(target: string, fn: string, ...args: string[]): Promise<string> {
-        return (await run("qs", ["ipc", "--pid", String(this.pid), "call", target, fn, ...args])).trim();
+        const out = (await run("qs", ["ipc", "--pid", String(this.pid), "call", target, fn, ...args])).trim();
+        // qs exits 0 for these too
+        if (out.startsWith("Not ready")) throw new Error("the shell is reloading");
+        if (out === "Target not found.") throw new Error(`the shell has no IPC target ${target}`);
+        return out;
     },
 
     async hypr<T = any>(...args: string[]): Promise<T> {

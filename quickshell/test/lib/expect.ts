@@ -40,13 +40,21 @@ export function expect<T>(actual: T | Query<T>, name?: string, { timeout = 3000,
     return matchers(async ([pass, says]) => {
         const end = Date.now() + timeout;
         let last: unknown;
+        let error: Error | null = null;
         while (true) {
-            last = typeof actual === "function" ? await (actual as Query<T>)() : actual;
-            if (pass(last)) return report.ok(name);
+            // A query that errors (the shell mid-reload) is asked again, like a wrong answer
+            try {
+                last = typeof actual === "function" ? await (actual as Query<T>)() : actual;
+                error = null;
+                if (pass(last)) return report.ok(name);
+            } catch (e) {
+                if (typeof actual !== "function") throw e;
+                error = e as Error;
+            }
             if (typeof actual !== "function" || Date.now() > end) break;
             await sleep(interval);
         }
-        fail(name, `expected ${says}, got ${show(last)}`);
+        fail(name, error ? `expected ${says}, but asking failed: ${error.message}` : `expected ${says}, got ${show(last)}`);
     });
 }
 
