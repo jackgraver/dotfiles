@@ -32,7 +32,7 @@ components/  Icon, Level, Card         shared widgets
 services/    Notifs, Clipboard,    notification server, clipboard history (no UI);
              TestMode              test mode
 bar/         Bar, Workspaces, Tray, Pill, Quiet, Volume + AudioPanel,
-             Power, BarPopup (drop-down panel under a pill)
+             Power, BarPanel (a pill growing into a panel, own layer window like the island's)
 island/      IslandWindow, Island, Card, RunCard, AppsCard, ClipCard, match.js, calc.js,
              Dash, Calendar,
              MediaRow, MediaButton, QuickButton, Orb
