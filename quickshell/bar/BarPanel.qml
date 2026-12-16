@@ -7,9 +7,10 @@ import qs.components
 
 // A bar pill that grows into a panel, the way the island does. It's a window of its
 // own above the bar (like the island's), its top right corner on the pill's. The
-// shape starts as the pill, with the pill's face drawn in its top row, and springs
-// down and to the left into the panel; the content shows as a Card once the shape is
-// most of the way there. Clicking outside (anywhere but the bar) or Escape asks to
+// shape starts as the pill, with the pill's face drawn in its top right corner, and
+// springs down and to the left into the panel; the content shows as a Card once the
+// shape is most of the way there. The content starts at the top, beside the face:
+// its first row must leave the face's corner (`pill.width` from the right) free. Clicking outside (anywhere but the bar) or Escape asks to
 // close it through dismissed(); the top row acts as the pill.
 PanelWindow {
     id: pop
@@ -18,6 +19,9 @@ PanelWindow {
     property bool open: false
     // What the pill shows, drawn again in the panel's top row
     property Component face
+    // Space around the content; above it, so its first row lines up with the face
+    property int padding: 14
+    property int topPadding: 6
     default property alias content: body.data
     signal dismissed
 
@@ -28,7 +32,7 @@ PanelWindow {
         return pill.mapToItem(null, 0, 0);
     }
     readonly property real panelW: Math.max(body.implicitWidth, pill.width)
-    readonly property real panelH: pill.height + body.implicitHeight
+    readonly property real panelH: Math.max(pill.height, body.implicitHeight)
     // Room for the grow spring to carry the shape past its size before it settles
     readonly property int spare: 24
 
@@ -98,6 +102,26 @@ PanelWindow {
         color: Theme.surface
         clip: true
 
+        Card {
+            id: card
+            anchors.right: parent.right
+            width: pop.panelW
+            height: pop.panelH
+            active: pop.open
+            body: pop.panelH
+            openBody: pop.curH
+
+            Column {
+                id: body
+                anchors.right: parent.right
+                padding: pop.padding
+                topPadding: pop.topPadding
+                spacing: 10
+                focus: true
+                Keys.onEscapePressed: pop.dismissed()
+            }
+        }
+
         Item {
             anchors.right: parent.right
             width: pop.pill.width
@@ -113,27 +137,6 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 onClicked: m => pop.pill.clicked(m)
                 onWheel: w => pop.pill.wheel(w)
-            }
-        }
-
-        Card {
-            id: card
-            anchors.right: parent.right
-            y: pop.pill.height
-            width: pop.panelW
-            height: body.implicitHeight
-            active: pop.open
-            body: body.implicitHeight
-            openBody: pop.curH - pop.pill.height
-
-            Column {
-                id: body
-                anchors.right: parent.right
-                padding: 14
-                topPadding: 8
-                spacing: 10
-                focus: true
-                Keys.onEscapePressed: pop.dismissed()
             }
         }
     }

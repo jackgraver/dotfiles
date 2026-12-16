@@ -53,7 +53,7 @@ Pill {
         readonly property bool hot: area.containsMouse
 
         width: 200
-        height: 34
+        height: 28
         radius: 10
         color: armed ? Theme.alert : area.pressed ? Theme.dim : hot ? Theme.surfaceHi : "transparent"
         Behavior on color { Feedback {} }
@@ -99,6 +99,8 @@ Pill {
         id: panel
         pill: power
         face: Component { Icon { text: "\uf011" } }
+        padding: 6
+        topPadding: 0
         barWindow: power.barWindow
         open: power.active
         onDismissed: power.barWindow.close("power")
@@ -108,6 +110,8 @@ Pill {
 
             Action {
                 id: lock
+                // Beside the face, which keeps the top right corner
+                width: 200 - power.width - 6
                 name: "lock"
                 glyph: ""
                 label: "Lock"

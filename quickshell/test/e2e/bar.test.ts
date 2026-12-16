@@ -118,3 +118,12 @@ test("lock runs on the first click", async t => {
     await expect(bar.ran, "lock runs at once").toBe("lock");
     await expect(bar.open("power"), "the panel closes").toBe(false);
 });
+
+test("the power panel's first row sits beside the pill's face", async t => {
+    await open(t, "power");
+    const s = (await t.bar.state()).power;
+    const faceLeft = s.shape.x + s.shape.w - s.pill.w;
+    const lock = s.actions.lock;
+    await expect(lock.y < s.pill.y + s.pill.h, "Lock is in the top row").toBe(true);
+    await expect(lock.x + lock.w <= faceLeft, "Lock stops before the face").toBe(true);
+});
