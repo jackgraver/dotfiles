@@ -95,7 +95,7 @@ Card {
     }
     Connections {
         target: TestMode
-        function onOnChanged() { if (!TestMode.on) store.reload(); }
+        function onEnded() { store.reload(); }
     }
     function recall(step) {
         const next = Math.max(-1, Math.min(history.length - 1, back + step));

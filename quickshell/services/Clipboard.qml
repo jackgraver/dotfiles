@@ -11,7 +11,8 @@ Singleton {
     id: clip
 
     readonly property int keep: 50
-    readonly property var items: saved.items
+    // Briefly undefined while a reload restores it
+    readonly property var items: saved.items ?? []
 
     function copy(text) {
         Quickshell.execDetached(["wl-copy", "--", text]);
@@ -35,19 +36,21 @@ Singleton {
         saved.items = [text].concat(saved.items.filter(t => t !== text)).slice(0, keep);
     }
 
-    property var beforeTest: []
+    // The history from before a test, put back when it ends. Kept with the history, so a
+    // reload during the test doesn't lose it
     Connections {
         target: TestMode
-        function onOnChanged() {
-            if (TestMode.on) clip.beforeTest = saved.items;
-            else saved.items = clip.beforeTest;
-        }
+        function onStarted() { saved.beforeTest = saved.items; }
+        function onEnded() { saved.items = saved.beforeTest; }
     }
 
     PersistentProperties {
         id: saved
         reloadableId: "clipboard"
-        property var items: []
+        // Typed lists: a `var` holding a JS array belongs to the old shell's JS engine
+        // and comes back empty after a reload
+        property list<string> items: []
+        property list<string> beforeTest: []
     }
 
     // wl-paste runs the script for each new copy, with the copied text on stdin

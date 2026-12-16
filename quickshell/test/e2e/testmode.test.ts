@@ -31,3 +31,17 @@ test("a command run in test mode isn't saved to the history", async ({ island, c
     await expect.steady(island.run.text, "once test mode ends, it's gone from the history", 300).not.toBe(cmd);
     await expect(() => contents(file), "and still never written").toBe(before);
 });
+
+test("clipboard history from before the test survives a reload during it", async ({ island, clipboard, cleanup, skip }) => {
+    if (!shell.isTest) skip("needs the test compositor (reloads the shell)");
+    cleanup(() => shell.ipc("test", "start"));
+    await shell.ipc("test", "stop");
+    await clipboard.copy("e2e-from-before");
+    await shell.ipc("test", "start");
+    await clipboard.copy("e2e-during-the-test");
+    await shell.ipc("test", "reload");
+    await expect(async () => (await shell.ipc("test", "isOn")) === "true", "test mode survives the reload").toBe(true);
+    await shell.ipc("test", "stop");
+    await expect(async () => (await island.state()).clip.slice(0, 2), "after the test, the history is as it was before it")
+        .toSatisfy(items => items[0] === "e2e-from-before" && !items.includes("e2e-during-the-test"), "to start with e2e-from-before, without e2e-during-the-test");
+});

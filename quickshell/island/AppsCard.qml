@@ -60,7 +60,7 @@ Card {
     }
     Connections {
         target: TestMode
-        function onOnChanged() { if (!TestMode.on) store.reload(); }
+        function onEnded() { store.reload(); }
     }
 
     // ---- look -----------------------------------------------------------------
