@@ -1,0 +1,137 @@
+// Do the tests catch real bugs? Each mutant is one we had (or one close to it), put
+// back into a copy of the shell; the e2e then runs headless against that copy and
+// must fail. A mutant that passes is a bug the tests would let through.
+//   test/mutants [name…]     all of them, or some; a clean copy runs first and must pass
+import { spawn } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { red, green, dim } from "./report.ts";
+
+const TEST_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
+const SHELL = join(TEST_DIR, "..");
+
+interface Edit { file: string; from: string; to: string }
+interface Mutant { name: string; bug: string; edits: Edit[] }
+const edit = (file: string, from: string, to: string): Edit[] => [{ file, from, to }];
+
+const MUTANTS: Mutant[] = [
+    {
+        name: "hover-edge", bug: "the pixels above the pill don't count as the island",
+        edits: edit("island/Island.qml", "        y: 0\n        width: isl.wantW + 2 * pad", "        y: shape.y\n        width: isl.wantW + 2 * pad"),
+    },
+    {
+        name: "no-reach", bug: "no margin around the open dashboard",
+        edits: edit("island/Island.qml", "readonly property real reach: 80", "readonly property real reach: 0"),
+    },
+    {
+        name: "no-leave-grace", bug: "leaving closes the dashboard at once (the compositor's brief leaves close it too)",
+        edits: edit("island/Island.qml", "if (isl.dashOpen) leaveTimer.restart();", "if (isl.dashOpen) isl.dashOpen = false;"),
+    },
+    // Without its only-rises guard a card would flicker, but only on a spring bouncy
+    // enough to drop back below "fits" after overshooting. Today's (Motion.grow) isn't:
+    // the dashboard overshoots to 376px and settles at 370 from above, so removing the
+    // guard alone changes nothing visible. With a bouncier spring it does.
+    {
+        name: "card-follows-bouncy-spring", bug: "no only-rises guard on cards, and a spring that bounces back below",
+        edits: [
+            { file: "components/Card.qml", from: "reached = Math.max(reached, room)", to: "reached = room" },
+            { file: "Motion.qml", from: "grow:   ({ spring: 4, damping: 0.36,", to: "grow:   ({ spring: 4, damping: 0.08," },
+        ],
+    },
+    {
+        name: "grab-both-windows", bug: "while typing, the focus grab holds the bar too, and keys never arrive",
+        edits: edit("island/Island.qml", "windows: isl.tool !== \"\" ? isl.grabWindows.slice(0, 1) : isl.grabWindows", "windows: isl.grabWindows"),
+    },
+    {
+        name: "terminal-ctrl-v", bug: "terminals get Ctrl+V, which they pass on, instead of pasting",
+        edits: edit("services/Clipboard.qml", "wtype -M ctrl -M shift -k v -m shift -m ctrl", "wtype -M ctrl -k v -m ctrl"),
+    },
+];
+
+function copyShell(): string {
+    const dir = mkdtempSync(join(tmpdir(), "island-mutant-"));
+    cpSync(SHELL, dir, { recursive: true, filter: src => !src.startsWith(join(TEST_DIR, "artifacts")) });
+    return dir;
+}
+
+function mutate(dir: string, m: Mutant): void {
+    for (const e of m.edits) {
+        const path = join(dir, e.file);
+        const src = readFileSync(path, "utf8");
+        const count = src.split(e.from).length - 1;
+        if (count !== 1) throw new Error(`${m.name}: "${e.from}" is in ${e.file} ${count} times, not once: the code moved, update the mutant`);
+        writeFileSync(path, src.replace(e.from, e.to));
+    }
+}
+
+// The e2e, headless, against `dir`: its exit code, and each failed test with the
+// first check that failed in it
+function runE2e(dir: string): Promise<{ code: number; failed: string[]; output: string }> {
+    return new Promise(resolve => {
+        const p = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", join(TEST_DIR, "lib/runner.ts"), "e2e", "--headless", "--shell", dir],
+            { stdio: ["ignore", "pipe", "pipe"] });
+        let output = "";
+        p.stdout.on("data", d => (output += d));
+        p.stderr.on("data", d => (output += d));
+        p.on("exit", code => {
+            const plain = output.replace(/\x1b\[[0-9;]*m/g, "");
+            const failed: string[] = [];
+            let test = "";
+            for (const line of plain.split("\n")) {
+                if (/^  \S/.test(line)) test = line.trim();
+                else if (/^    FAIL/.test(line) && !failed.some(f => f.startsWith(`${test}: `)))
+                    failed.push(`${test}: ${line.trim().replace(/^FAIL\s+/, "")}`);
+            }
+            resolve({ code: code ?? 1, output: plain, failed });
+        });
+    });
+}
+
+async function main() {
+    const names = process.argv.slice(2);
+    const chosen = names.length ? MUTANTS.filter(m => names.includes(m.name)) : MUTANTS;
+    if (names.length && chosen.length !== names.length) {
+        console.error(`mutants: ${MUTANTS.map(m => m.name).join(", ")}`);
+        process.exit(64);
+    }
+
+    process.stdout.write("clean copy ");
+    const clean = copyShell();
+    const base = await runE2e(clean);
+    rmSync(clean, { recursive: true, force: true });
+    if (base.code !== 0) {
+        console.log(red("fails"));
+        console.log(base.output);
+        console.log("the unchanged shell must pass first; nothing to compare against");
+        process.exit(1);
+    }
+    console.log(green("passes"));
+
+    let missed = 0;
+    for (const m of chosen) {
+        process.stdout.write(`${m.name} ${dim(`(${m.bug})`)}\n`);
+        const dir = copyShell();
+        try {
+            mutate(dir, m);
+            const r = await runE2e(dir);
+            if (r.code === 1 && r.failed.length) {
+                console.log(`  ${green("caught")} by:`);
+                for (const f of r.failed) console.log(`    ${f}`);
+            } else if (r.code === 0) {
+                missed++;
+                console.log(`  ${red("MISSED")}: every test passed with this bug in`);
+            } else {
+                missed++;
+                console.log(`  ${red("ERROR")} (exit ${r.code}):\n${r.output}`);
+            }
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    }
+    console.log(`\n${chosen.length - missed} of ${chosen.length} caught`);
+    process.exit(missed ? 1 : 0);
+}
+
+main().catch(e => { console.error(e); process.exit(1); });

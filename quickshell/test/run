@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# The shell's tests: test/run [area…] [--grep text] [--list] [--live | --shell DIR]. See test/FRAMEWORK.md.
+exec node --disable-warning=ExperimentalWarning "$(dirname "$0")/lib/runner.ts" "$@"

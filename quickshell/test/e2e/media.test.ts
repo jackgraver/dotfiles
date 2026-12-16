@@ -1,0 +1,23 @@
+// The media card: shown while hovering the island with a player, held back right
+// after the user is done with the island (dashboard closed, notification opened)
+import { test, expect } from "../lib/index.ts";
+import { startPlayer } from "../lib/media.ts";
+import { shell } from "../lib/shell.ts";
+
+test("closing the dashboard holds the media card back until the pointer leaves", async ({ island, mouse, cleanup, skip }) => {
+    if (!shell.isTest) skip("needs the test compositor (a fake media player)");
+    cleanup(await startPlayer());
+    await island.waitForNoNotification();
+    const pill = await island.pill();
+    await mouse.move(pill.x, pill.y);
+    await expect(island.mode, "hovering with a player shows the media card").toBe("media");
+    await mouse.click();
+    await expect(island.dashOpen, "clicking opens the dashboard").toBe(true);
+    await mouse.click();
+    await expect(island.dashOpen, "clicking the top row closes it").toBe(false);
+    await expect.steady(island.mode, "no media card while still on the island", 600).toBe("idle");
+    await mouse.move(pill.x, 300);
+    await expect(island.hovered).toBe(false);
+    await mouse.move(pill.x, pill.y);
+    await expect(island.mode, "coming back shows the media card again").toBe("media");
+});
