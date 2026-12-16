@@ -1,4 +1,5 @@
 import QtQuick
+import qs
 
 // This month, weeks starting on Monday, today highlighted.
 Column {

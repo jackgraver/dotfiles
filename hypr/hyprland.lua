@@ -315,8 +315,14 @@ local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 -- closeWindowBind:set_enabled(false)
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
-hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
+-- Run a command from the island (quickshell/island/RunCard.qml)
+hl.bind(mainMod .. " + X", hl.dsp.global("quickshell:run"))
+-- Find and open an app from the island (quickshell/island/AppsCard.qml); rofi stays on Super+R
+hl.bind(mainMod .. " + SPACE", hl.dsp.global("quickshell:apps"))
+-- Paste something copied before (quickshell/island/ClipCard.qml)
+hl.bind(mainMod .. " + V", hl.dsp.global("quickshell:clip"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 -- System settings (Wi-Fi, Bluetooth, sound, users); its Display/Keyboard pages do not affect Hyprland
@@ -426,6 +432,15 @@ hl.window_rule({
 
     move  = "20 monitor_h-120",
     float = true,
+})
+
+-- Commands run from the island open in a small floating terminal
+hl.window_rule({
+    name   = "island-run",
+    match  = { class = "^island-run$" },
+    float  = true,
+    size   = "900 520",
+    center = true,
 })
 
 require("workspaces")

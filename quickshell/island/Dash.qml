@@ -1,10 +1,13 @@
 import Quickshell
 import Quickshell.Widgets
 import QtQuick
+import qs
+import qs.components
+import qs.services
 
 // The island's dashboard (click the island). Left: time and calendar.
 // Right: media, volume, quick buttons and notifications.
-Item {
+Card {
     id: dash
     property var isl
 
@@ -26,7 +29,6 @@ Item {
                 width: 40
                 height: 40
                 anchors.verticalCenter: parent.verticalCenter
-                glowing: dash.isl.playing
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
@@ -207,7 +209,7 @@ Item {
                 height: 50
                 radius: 12
                 color: itemArea.containsMouse ? Theme.dim : Theme.surfaceHi
-                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on color { Feedback {} }
 
                 MouseArea {
                     id: itemArea

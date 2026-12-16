@@ -3,8 +3,8 @@ import Quickshell.Wayland
 import QtQuick
 
 // A fixed-size transparent window centred over the bar, just big enough for the
-// open dashboard plus the squeeze. It never resizes; the mask limits clicks to
-// the island.
+// open dashboard and the margin around it. It never resizes; the mask limits
+// clicks to the island.
 PanelWindow {
     id: win
 
@@ -12,13 +12,13 @@ PanelWindow {
     property alias grabWindows: islandItem.grabWindows
 
     anchors.top: true
-    implicitWidth: islandItem.dashW + 60
-    implicitHeight: Theme.barHeight + Theme.cardRoom
+    implicitWidth: islandItem.roomW
+    implicitHeight: islandItem.roomH
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.namespace: "shell-island"
-    // Take the keyboard only while the dashboard is open (for Esc)
-    WlrLayershell.keyboardFocus: islandItem.dashOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    // Keyboard for typing a command, and for Esc on the dashboard
+    WlrLayershell.keyboardFocus: islandItem.tool !== "" || islandItem.dashOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: Region { item: islandItem.mask }
 
@@ -26,6 +26,6 @@ PanelWindow {
         id: islandItem
         // Full width: the centre stays put when the mode (and target width) changes
         width: parent.width
-        y: 0
+        height: parent.height
     }
 }

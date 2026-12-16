@@ -1,2 +1,6 @@
 quickshell/.qmlls.ini
 .claude/worktrees/
+.claude/settings.local.json
+quickshell/test/artifacts/
+quickshell/test/headless/vinput/vinput
+quickshell/test/headless/vinput/*-protocol.[ch]

@@ -39,6 +39,8 @@ Singleton {
 
         onNotification: n => {
             n.tracked = true;
+            // Ones kept from before a reload come back through here too: list them, don't pop them up again
+            if (n.lastGeneration) return;
             if (!root.dnd || n.urgency === NotificationUrgency.Critical)
                 root.arrived(n);
         }

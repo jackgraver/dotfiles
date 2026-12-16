@@ -1,4 +1,6 @@
 import QtQuick
+import qs
+import qs.components
 
 // Square-ish button with an icon and a label, for the dashboard.
 Rectangle {
@@ -11,7 +13,7 @@ Rectangle {
     implicitHeight: 54
     radius: 14
     color: on ? Theme.accent : (area.containsMouse ? Theme.dim : Theme.surfaceHi)
-    Behavior on color { ColorAnimation { duration: 140 } }
+    Behavior on color { Feedback {} }
 
     Column {
         anchors.centerIn: parent

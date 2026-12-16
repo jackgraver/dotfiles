@@ -1,6 +1,8 @@
 import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import QtQuick
+import qs
+import qs.components
 
 // Cover art, title, artist, progress and controls for one player.
 Item {

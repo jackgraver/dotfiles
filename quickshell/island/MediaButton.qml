@@ -1,4 +1,6 @@
 import QtQuick
+import qs
+import qs.components
 
 // Play/pause/skip button for the media card.
 Icon {
@@ -9,7 +11,7 @@ Icon {
     text: glyph
     font.pixelSize: 15
     color: !enabled ? Theme.dim : (area.containsMouse ? Theme.accent : Theme.text)
-    Behavior on color { ColorAnimation { duration: 120 } }
+    Behavior on color { Feedback {} }
 
     MouseArea {
         id: area

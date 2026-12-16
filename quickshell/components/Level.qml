@@ -1,4 +1,5 @@
 import QtQuick
+import qs
 
 // A thin level bar (0-1). Set draggable to let the user change it; listen to moved(value).
 Item {
@@ -12,7 +13,7 @@ Item {
     property real shown: Math.max(0, Math.min(1, value))
     Behavior on shown {
         enabled: !drag.pressed
-        SpringAnimation { spring: 5; damping: 0.5; epsilon: 0.005 }
+        Spring { preset: Motion.track }
     }
 
     implicitHeight: draggable ? 16 : 6
@@ -45,7 +46,7 @@ Item {
         height: width
         radius: width / 2
         color: Theme.text
-        Behavior on width { NumberAnimation { duration: 120 } }
+        Behavior on width { NumberAnimation { duration: Motion.feedback; easing.type: Motion.ease } }
     }
 
     MouseArea {

@@ -1,4 +1,5 @@
 import QtQuick
+import qs
 
 // A Font Awesome glyph. Pass the code point, e.g. text: "".
 Text {

@@ -39,8 +39,6 @@ Singleton {
 
     readonly property int barHeight:  36
     readonly property int pillHeight: 26
-    // Room under the bar the island can grow into
-    readonly property int cardRoom:   400
 
     IpcHandler {
         target: "theme"
