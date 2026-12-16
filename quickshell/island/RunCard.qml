@@ -86,6 +86,8 @@ Card {
         onLoaded: {
             try { run.history = JSON.parse(text()); } catch (e) { run.history = []; }
         }
+        // No file yet is no history: also what a test's commands go back to
+        onLoadFailed: error => { if (error === FileViewError.FileNotFound) run.history = []; }
     }
     function remember(cmd) {
         history = history.filter(c => c !== cmd).concat([cmd]).slice(-200);

@@ -56,6 +56,7 @@ Card {
         onLoaded: {
             try { launcher.counts = JSON.parse(text()); } catch (e) { launcher.counts = {}; }
         }
+        onLoadFailed: error => { if (error === FileViewError.FileNotFound) launcher.counts = {}; }
     }
     Connections {
         target: TestMode
