@@ -30,6 +30,9 @@ Singleton {
     readonly property color violet:     "#b49bff"
     readonly property color cyan:       "#7fd8ff"
     readonly property color alert:      "#ff9e7a"
+    // Battery running low (warn), then nearly empty (critical); alert sits between
+    readonly property color warn:       "#f2cf86"
+    readonly property color critical:   "#ff6f7d"
 
     readonly property string sans:  "Adwaita Sans"
     readonly property string mono:  "JetBrains Mono"

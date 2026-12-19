@@ -5,7 +5,7 @@ import { mouse, type Point } from "./input.ts";
 import { fail, type Query } from "./expect.ts";
 import { report } from "./report.ts";
 
-export type Panel = "audio" | "power";
+export type Panel = "batteries" | "audio" | "power";
 export type Action = "lock" | "hibernate" | "shutdown";
 export interface Box { x: number; y: number; w: number; h: number }
 
@@ -17,6 +17,7 @@ export interface State {
     popup: "" | Panel; testMode: boolean;
     audio: PanelState & { outputs: number };
     power: PanelState & { armed: "" | Action; ran: "" | Action; actions: Record<Action, Box> };
+    batteries: PanelState & { pillShown: boolean };
 }
 
 const read = <T>(pick: (s: State) => T): Query<T> => async () => pick(await bar.state());
@@ -73,7 +74,7 @@ export const bar = {
         await shell.ipc("bar", "close");
         for (const end = Date.now() + 3000; ; await sleep(50)) {
             const s = await bar.state();
-            if (!s.audio.visible && !s.power.visible) return;
+            if (!s.audio.visible && !s.power.visible && !s.batteries.visible) return;
             if (Date.now() > end) fail(undefined, "a bar panel didn't go away before the test");
         }
     },

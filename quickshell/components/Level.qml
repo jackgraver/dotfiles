@@ -2,10 +2,12 @@ import QtQuick
 import qs
 
 // A thin level bar (0-1). Set draggable to let the user change it; listen to moved(value).
+// Set tint for a solid fill in place of the accent gradient.
 Item {
     id: level
     property real value: 0
     property bool dimmed: false
+    property color tint: "transparent"
     property bool draggable: false
     signal moved(real value)
 
@@ -32,8 +34,8 @@ Item {
             radius: 3
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: level.dimmed ? Theme.muted : Theme.violet }
-                GradientStop { position: 1; color: level.dimmed ? Theme.muted : Theme.accent }
+                GradientStop { position: 0; color: level.dimmed ? Theme.muted : level.tint.a > 0 ? level.tint : Theme.violet }
+                GradientStop { position: 1; color: level.dimmed ? Theme.muted : level.tint.a > 0 ? level.tint : Theme.accent }
             }
         }
     }

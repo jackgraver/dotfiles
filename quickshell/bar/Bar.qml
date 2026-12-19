@@ -11,7 +11,7 @@ PanelWindow {
     id: bar
 
     property var island
-    // Which pill's panel is open ("audio", "power"); one at a time
+    // Which pill's panel is open ("batteries", "audio", "power"); one at a time
     property string popup: ""
     function toggle(name) { popup = popup === name ? "" : name; }
     function close(name) { if (popup === name) popup = ""; }
@@ -42,6 +42,10 @@ PanelWindow {
         }
         spacing: 6
 
+        Batteries {
+            id: batteries
+            barWindow: bar
+        }
         Tray {
             barWindow: bar
             anchors.verticalCenter: parent.verticalCenter
@@ -64,7 +68,8 @@ PanelWindow {
             return JSON.stringify({
                 popup: bar.popup, testMode: TestMode.on,
                 audio: volume.state(),
-                power: power.state()
+                power: power.state(),
+                batteries: batteries.state()
             });
         }
         function close(): void { bar.popup = ""; }

@@ -1,4 +1,4 @@
-// The volume and power pills grow into panels, the way the island grows
+// The battery, volume and power pills grow into panels, the way the island grows
 import { test, expect } from "../lib/index.ts";
 import { recordPanel, type Panel } from "../lib/bar.ts";
 import { shell } from "../lib/shell.ts";
@@ -23,7 +23,7 @@ async function closesOntoPill({ bar }: Context, p: Panel) {
     await expect(Math.abs(s.shape.w - s.pill.w) < 1 && s.shape.h === s.pill.h, "the shape ends exactly on the pill").toBe(true);
 }
 
-for (const p of ["audio", "power"] as Panel[]) {
+for (const p of ["batteries", "audio", "power"] as Panel[]) {
     test(`the ${p} pill grows into its panel @motion`, async t => {
         const { bar } = t;
         const pill = (await bar.state())[p].pill;
@@ -119,7 +119,7 @@ test("lock runs on the first click", async t => {
     await expect(bar.open("power"), "the panel closes").toBe(false);
 });
 
-for (const p of ["audio", "power"] as Panel[]) {
+for (const p of ["batteries", "audio", "power"] as Panel[]) {
     test(`the ${p} pill's face fades out while its panel is open`, async t => {
         await open(t, p);
         await expect(async () => (await t.bar.state())[p].face, "the face is gone").toBe(0);

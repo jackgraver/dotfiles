@@ -40,9 +40,9 @@ shell.qml                          one bar + one island per screen
 Theme.qml  Motion.qml  MOTION.md   design: colours/fonts, motion values + principles
 Fade.qml Feedback.qml Spring.qml   motion building blocks (use these, never bare numbers)
 components/  Icon, Level, Card, Orb       shared widgets
-services/    Notifs, Clipboard,    notification server, clipboard history (no UI);
+services/    Notifs, Clipboard,    notification server, clipboard history, Battery (no UI);
              TestMode              test mode
-bar/         Bar, Workspaces, Tray, Pill, Quiet, Volume + AudioPanel,
+bar/         Bar, Workspaces, Tray, Pill, Quiet, Batteries + BatteryRow, Volume + AudioPanel,
              Power, BarPanel (a pill growing into a panel, own layer window like the island's)
 island/      IslandWindow, Island, Card, RunCard, AppsCard, ClipCard, match.js, calc.js,
              Dash, Calendar,
@@ -181,3 +181,17 @@ Next ideas: emoji, web search fallback.
 
 Keep extending the island the same way (it is the "mission control"): each
 ability is a provider or card, fast to open, keyboard-first, tested.
+
+## Batteries pill (built)
+
+`bar/Batteries.qml`, left of volume; click for a panel (name, level, charging, headset
+time left; opening re-reads the headset). Data in
+`services/Battery.qml`. Colours: warn ≤40%, alert ≤20%, critical ≤10%, cyan while
+charging. On its cable the mouse is a USB device of its own and the kernel still says
+"discharging", so a battery right under a USB interface counts as charging. Mouse (Logitech PRO X, HID++) from UPower: UPower guesses its
+type from its interfaces and called it a keyboard after a re-plug, so HID++ batteries
+count too. The PRO X 2 LIGHTSPEED headset (046d:0af7) isn't in UPower:
+`headsetcontrol -b -o json` is polled every 5 min. Fedora's headsetcontrol 3.0.0 can't
+read its battery; 4.4.0 is built into `~/.local/bin` (headers from a downloaded
+hidapi-devel, not installed). A kernel driver for the headset was posted in Sept 2026:
+once it lands the headset shows up in UPower and the poll can go.
