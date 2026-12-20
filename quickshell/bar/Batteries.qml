@@ -1,5 +1,4 @@
 import QtQuick
-import qs
 import qs.services
 
 // Mouse and headset charge (services/Battery.qml). Click for a panel with each
