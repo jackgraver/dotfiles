@@ -3,7 +3,8 @@ import qs
 import qs.components
 import qs.services
 
-// What the battery pill shows: a glyph and charge per device, hidden while unread
+// What the battery pill shows: a glyph and charge per device, greyed with a
+// broken link while it can't be read
 Row {
     spacing: 7
 
@@ -12,8 +13,9 @@ Row {
         property string glyph
         property int level
         property bool charging
-        readonly property color tint: Battery.tint(level, charging)
-        visible: level >= 0
+        readonly property bool off: level < 0
+        readonly property color tint: off ? Theme.muted : Battery.tint(level, charging)
+        anchors.verticalCenter: parent.verticalCenter
         spacing: 5
 
         Icon {
@@ -21,10 +23,18 @@ Row {
             text: reading.glyph
             color: reading.tint
         }
+        Icon {
+            anchors.verticalCenter: parent.verticalCenter
+            visible: reading.off
+            text: Battery.unlinked
+            color: Theme.muted
+            font.pixelSize: 10
+        }
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: reading.level + "%"
             color: reading.tint
+            visible: !reading.off
             font.family: Theme.mono
             font.pixelSize: 12
         }

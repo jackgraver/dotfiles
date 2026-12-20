@@ -21,6 +21,7 @@ Singleton {
     readonly property string mouseGlyph: "\uf8cc"
     readonly property string headsetGlyph: "\uf025"
     readonly property string bolt: "\uf0e7"
+    readonly property string unlinked: "\uf127"
 
     // Colour for a charge: cyan while charging, warmer as it runs down
     function tint(level, charging) {

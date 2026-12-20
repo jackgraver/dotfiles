@@ -4,12 +4,11 @@ import qs.services
 
 // Mouse and headset charge (services/Battery.qml). Click for a panel with each
 // device's name, a level and what's known about time left; opening it re-reads the
-// headset. The pill hides while neither device can be read.
+// headset. A device that can't be read shows greyed out.
 Pill {
     id: bat
     required property var barWindow
 
-    visible: Battery.mouseLevel >= 0 || Battery.headsetLevel >= 0 || active
     active: barWindow.popup === "batteries"
     onActiveChanged: if (active) Battery.refresh()
     onClicked: m => { if (m.button === Qt.LeftButton) barWindow.toggle("batteries"); }
