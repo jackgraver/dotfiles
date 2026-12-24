@@ -46,11 +46,6 @@ PanelWindow {
             id: batteries
             barWindow: bar
         }
-        Tray {
-            barWindow: bar
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        Quiet {}
         Volume {
             id: volume
             barWindow: bar
