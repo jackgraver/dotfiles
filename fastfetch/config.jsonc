@@ -56,12 +56,19 @@
         },
         "cpu",
         "gpu",
-        "memory",
-        "swap",
+        {
+            "type": "memory",
+            "format": "{percentage-bar} {used} / {total}"
+        },
+        {
+            "type": "swap",
+            "format": "  {percentage-bar} {used} / {total}"
+        },
         {
             "type": "disk",
+            "key": "Disk",
             "folders": "/",
-            "format": "{size-percentage-bar} {size-used} / {size-total}"
+            "format": "  {size-percentage-bar} {size-used} / {size-total}"
         },
         "localip",
         "battery",
