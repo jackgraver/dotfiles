@@ -36,6 +36,9 @@ map("n", "<C-h>", "<C-w>h", { desc = "Window left" })
 map("n", "<C-j>", "<C-w>j", { desc = "Window below" })
 map("n", "<C-k>", "<C-w>k", { desc = "Window above" })
 map("n", "<C-l>", "<C-w>l", { desc = "Window right" })
+map({ "i", "c" }, "<C-BS>", "<C-w>", { desc = "Delete word before" })
+map({ "i", "c" }, "<C-h>", "<C-w>", { desc = "Delete word before" }) -- what some terminals send for it
+map("i", "<C-Del>", "<C-o>dw", { desc = "Delete word after" })
 
 -- Versions are pinned in nvim-pack-lock.json; :packupdate moves them.
 local gh = "https://github.com/"

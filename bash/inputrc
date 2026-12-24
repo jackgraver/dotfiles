@@ -27,3 +27,7 @@ set enable-bracketed-paste on
 # Ctrl+Left/Right move by word
 "\e[1;5D": backward-word
 "\e[1;5C": forward-word
+
+# Ctrl+Backspace (foot sends ^H) and Ctrl+Delete remove a word
+"\C-h": backward-kill-word
+"\e[3;5~": kill-word
