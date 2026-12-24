@@ -17,6 +17,7 @@ set skip-completed-text on
 set completion-query-items 200
 set page-completions off
 set enable-bracketed-paste on
+set bell-style none
 
 # Up/Down search history for lines starting with what's already typed
 "\e[A": history-search-backward
