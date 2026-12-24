@@ -30,11 +30,14 @@ Item {
     property var grabWindows: []
 
     // ---- data -------------------------------------------------------------
+    // Ticks every second because timers stand still during sleep: waiting for the next
+    // minute would leave the old time up for as much as a minute after waking.
     SystemClock {
         id: clock
-        precision: SystemClock.Minutes
+        precision: SystemClock.Seconds
     }
-    readonly property date now: clock.date
+    readonly property int minute: Math.floor(clock.date.getTime() / 60000)
+    readonly property date now: new Date(minute * 60000)
 
     readonly property MprisPlayer player: {
         const ps = Mpris.players.values;
