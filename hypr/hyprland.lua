@@ -362,12 +362,39 @@ hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Resize the focused window with mainMod + CTRL + arrows (hold to keep going)
-local resizeStep = 40
+-- Resize the focused window with mainMod + CTRL + arrows. Holding speeds up; a pause
+-- (longer than the gap between key repeats) or a change of direction starts slow again.
+local resizeStart, resizeGain, resizeMax = 40, 8, 160
+local resizePause = 150 -- ms
+local resizeStep, resizeKey, resizePress = resizeStart, nil, 0
 for key, d in pairs({ left = { -1, 0 }, right = { 1, 0 }, up = { 0, -1 }, down = { 0, 1 } }) do
-    hl.bind(mainMod .. " + CTRL + " .. key,
-        hl.dsp.window.resize({ x = d[1] * resizeStep, y = d[2] * resizeStep, relative = true }),
-        { repeating = true })
+    hl.bind(mainMod .. " + CTRL + " .. key, function()
+        if key ~= resizeKey then resizeKey, resizeStep = key, resizeStart end
+        hl.dispatch(hl.dsp.window.resize({ x = d[1] * resizeStep, y = d[2] * resizeStep, relative = true }))
+        resizeStep = math.min(resizeStep + resizeGain, resizeMax)
+
+        resizePress = resizePress + 1
+        local press = resizePress
+        hl.timer(function()
+            if press == resizePress then resizeStep = resizeStart end
+        end, { timeout = resizePause, type = "oneshot" })
+    end, { repeating = true })
+end
+
+-- Tiles: maximize (keeps the bar), balance the split to 50/50, swap with a neighbour
+hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
+hl.bind(mainMod .. " + B", hl.dsp.layout("splitratio 1.0 exact"))
+for _, dir in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind(mainMod .. " + SHIFT + " .. dir, hl.dsp.window.swap({ direction = dir }))
+end
+
+-- Groups: several windows as tabs in one tile. ALT + arrows moves a window into the
+-- group on that side, or out of its own group.
+hl.bind(mainMod .. " + G", hl.dsp.group.toggle())
+hl.bind(mainMod .. " + TAB", hl.dsp.group.next())
+hl.bind(mainMod .. " + SHIFT + TAB", hl.dsp.group.prev())
+for _, dir in ipairs({ "left", "right", "up", "down" }) do
+    hl.bind(mainMod .. " + ALT + " .. dir, hl.dsp.window.move({ direction = dir, group_aware = true }))
 end
 
 -- Laptop multimedia keys for volume and LCD brightness
