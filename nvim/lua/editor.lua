@@ -71,14 +71,39 @@ local wk = require("which-key")
 wk.setup({ preset = "helix", icons = { mappings = false } })
 wk.add({ { "<leader>g", group = "Git" } })
 
--- Build a CMake project and list the errors; ]q and [q go through them
-map("n", "<leader>m", function()
+-- Build the CMake project nvim was opened in and list the errors; ]q and [q go through them
+local function build(on_success)
     vim.cmd("silent! wall")
-    vim.cmd("silent make!")
-    vim.cmd("botright cwindow")
-    if #vim.fn.getqflist() == 0 then vim.notify("Build finished") end
-end, { desc = "Build" })
-vim.api.nvim_create_autocmd("FileType", {
-    pattern = { "c", "cpp", "glsl", "cmake" },
-    callback = function() vim.bo.makeprg = "cmake --build build" end,
-})
+    vim.notify("Building...")
+    vim.system({ "cmake", "--build", "build" }, { text = true }, vim.schedule_wrap(function(result)
+        local lines = vim.split(result.stdout .. result.stderr, "\n", { trimempty = true })
+        vim.fn.setqflist({}, " ", { title = "Build", lines = lines, efm = vim.go.errorformat })
+        if result.code ~= 0 then
+            vim.cmd("botright copen")
+            vim.notify("Build failed", vim.log.levels.ERROR)
+            return
+        end
+        vim.cmd.cclose()
+        vim.notify("Build finished")
+        if on_success then on_success() end
+    end))
+end
+
+-- The project's ./run script in a split below, replacing the previous run
+local run_buf
+local function run()
+    if vim.fn.executable("./run") == 0 then
+        vim.notify("No ./run script in " .. vim.fn.getcwd(), vim.log.levels.WARN)
+        return
+    end
+    if run_buf and vim.api.nvim_buf_is_valid(run_buf) then vim.api.nvim_buf_delete(run_buf, { force = true }) end
+    local code_win = vim.api.nvim_get_current_win()
+    vim.cmd("botright 8new")
+    run_buf = vim.api.nvim_get_current_buf()
+    vim.fn.jobstart({ "./run" }, { term = true })
+    vim.cmd("normal! G")
+    vim.api.nvim_set_current_win(code_win)
+end
+
+map("n", "<leader>m", function() build() end, { desc = "Build" })
+map("n", "<leader><cr>", function() build(run) end, { desc = "Build and run" })

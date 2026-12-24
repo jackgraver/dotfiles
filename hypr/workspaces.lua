@@ -33,6 +33,16 @@ hl.on("window.open", function (w)
     end
 end)
 
+-- The voxel engine (~/Projects/rendering) floats over the tiles, at the size it asks for.
+-- It sets no class, so this matches the title.
+hl.window_rule({
+    name   = "voxel-engine",
+    match  = { title = "^LearnOpenGL$" },
+    float  = true,
+    center = true,
+    size   = { 1400, 800 },
+})
+
 -- Firefox and Discord start from ~/.config/autostart (shared with GNOME);
 -- the rules above put them in place.
 
