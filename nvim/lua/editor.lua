@@ -1,0 +1,66 @@
+local map = vim.keymap.set
+
+-- Enter accepts, Tab and Shift+Tab move through the list
+require("blink.cmp").setup({
+    keymap = {
+        preset = "enter",
+        ["<Tab>"] = { "select_next", "snippet_forward", "fallback" },
+        ["<S-Tab>"] = { "select_prev", "snippet_backward", "fallback" },
+    },
+    completion = {
+        list = { selection = { preselect = false } },
+        documentation = { auto_show = true, auto_show_delay_ms = 300 },
+    },
+    signature = { enabled = true },
+})
+
+local fzf = require("fzf-lua")
+fzf.setup({ winopts = { height = 0.8, width = 0.85, backdrop = 100 }, fzf_colors = true })
+fzf.register_ui_select()
+map("n", "<leader><space>", fzf.files, { desc = "Find file" })
+map("n", "<leader>/", fzf.live_grep, { desc = "Search in project" })
+map("n", "<leader>b", fzf.buffers, { desc = "Open buffers" })
+map("n", "<leader>o", fzf.oldfiles, { desc = "Recent files" })
+map("n", "<leader>x", fzf.diagnostics_workspace, { desc = "All problems" })
+map("n", "<leader>h", fzf.helptags, { desc = "Search help" })
+
+-- Edit a folder like text: rename, add or delete lines, then :w
+require("oil").setup({ view_options = { show_hidden = true } })
+map("n", "-", "<cmd>Oil<cr>", { desc = "Open parent folder" })
+
+local gitsigns = require("gitsigns")
+gitsigns.setup({
+    on_attach = function(buf)
+        map("n", "]c", function() gitsigns.nav_hunk("next") end, { buffer = buf, desc = "Next change" })
+        map("n", "[c", function() gitsigns.nav_hunk("prev") end, { buffer = buf, desc = "Previous change" })
+        map("n", "<leader>gp", gitsigns.preview_hunk, { buffer = buf, desc = "Preview change" })
+        map("n", "<leader>gr", gitsigns.reset_hunk, { buffer = buf, desc = "Undo change" })
+        map("n", "<leader>gs", gitsigns.stage_hunk, { buffer = buf, desc = "Stage change" })
+        map("n", "<leader>gb", gitsigns.blame_line, { buffer = buf, desc = "Blame line" })
+    end,
+})
+
+-- Format on save: Go and Rust always, the rest only where the project configures it
+local conform = require("conform")
+local web = { "prettier" }
+conform.setup({
+    formatters = {
+        prettier = { require_cwd = true },
+        stylua = { require_cwd = true },
+    },
+    formatters_by_ft = {
+        go = { lsp_format = "prefer" },
+        rust = { lsp_format = "prefer" },
+        lua = { "stylua" },
+        javascript = web, javascriptreact = web, typescript = web, typescriptreact = web,
+        vue = web, css = web, scss = web, html = web, json = web, yaml = web, markdown = web,
+    },
+    default_format_opts = { lsp_format = "never" },
+    format_on_save = { timeout_ms = 2000 },
+    notify_no_formatters = false,
+})
+map({ "n", "v" }, "<leader>f", function() conform.format({ lsp_format = "fallback" }) end, { desc = "Format" })
+
+local wk = require("which-key")
+wk.setup({ preset = "helix", icons = { mappings = false } })
+wk.add({ { "<leader>g", group = "Git" } })

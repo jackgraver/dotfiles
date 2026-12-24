@@ -1,26 +1,31 @@
 add_newline = false
-format = "$username$directory$git_branch$git_status\n$character"
+# hostname only appears over SSH
+format = "$hostname$directory$git_branch$git_status$cmd_duration$line_break$character"
 
-[username]
-show_always = true
-format = "[$user]($style) "
-style_user = "bold green"
-style_root = "bold red"
+[hostname]
+ssh_only = true
+format = "[$hostname]($style) "
+style = "yellow"
 
 [directory]
 format = "[$path]($style)[$read_only]($read_only_style) "
-style = "bold blue"
+style = "white"
 truncation_length = 3
 truncate_to_repo = true
 
 [git_branch]
-format = "[ $branch]($style) "
-style = "purple"
+format = "[$branch]($style) "
+style = "bright-black"
 
 [git_status]
-format = "[$all_status$ahead_behind]($style)"
-style = "yellow"
+format = "([$all_status$ahead_behind]($style) )"
+style = "bright-black"
+
+[cmd_duration]
+min_time = 3000
+format = "[$duration]($style)"
+style = "bright-black"
 
 [character]
-success_symbol = "[❯](green)"
-error_symbol = "[❯](red)"
+success_symbol = "[❯](bold purple)"
+error_symbol = "[❯](bold red)"

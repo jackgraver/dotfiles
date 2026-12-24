@@ -3,7 +3,7 @@
 
 -- class pattern -> workspace. "silent" puts the window there without switching to it.
 local homes = {
-    { class = "^herdr-app$",                    workspace = "1" },
+    { class = "^herdr-app$",                    workspace = "4" },
     { class = "^(org.mozilla.)?firefox$",        workspace = "2" },
     { class = "^(com.discordapp.)?[Dd]iscord$", workspace = "3" },
 }
@@ -34,7 +34,20 @@ hl.on("window.open", function (w)
 end)
 
 -- herdr, Firefox and Discord start from ~/.config/autostart (shared with GNOME);
--- the rules above put them in place. kitty is Hyprland-only, so it starts here.
+-- the rules above put them in place.
+
+-- Login layout on workspace 1: foot on the left, j-ai on the right. j-ai waits for
+-- foot's window, and preselect keeps the mouse position from choosing the side.
+local waiting_for_foot = false
+
 hl.on("hyprland.start", function ()
-    hl.exec_cmd("kitty")
+    waiting_for_foot = true
+    hl.exec_cmd("foot", { workspace = "1 silent" })
+end)
+
+hl.on("window.open", function (w)
+    if not waiting_for_foot or not w or w.class ~= "foot" then return end
+    waiting_for_foot = false
+    hl.dispatch(hl.dsp.layout("preselect r"))
+    hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/j-ai", { workspace = "1 silent" })
 end)
