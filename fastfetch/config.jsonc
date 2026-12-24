@@ -50,23 +50,24 @@
         "font",
         "cursor",
         "terminal",
-        "terminalfont",
+        {
+            "type": "terminalfont",
+            "format": "{name} ({size}pt)"
+        },
         "cpu",
         "gpu",
         "memory",
         "swap",
         {
             "type": "disk",
-            "folders": "/"
+            "folders": "/",
+            "format": "{size-percentage-bar} {size-used} / {size-total}"
         },
         "localip",
         "battery",
         "poweradapter",
         "locale",
         "break",
-        {
-            "type": "colors",
-            "symbol": "circle"
-        }
+        "colors"
     ]
 }
