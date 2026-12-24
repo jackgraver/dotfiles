@@ -24,8 +24,6 @@ o.tabstop = 4
 -- Yank and paste use the system clipboard
 o.clipboard = "unnamedplus"
 
-vim.cmd.colorscheme("dusk")
-
 vim.api.nvim_create_autocmd("TextYankPost", {
     callback = function() vim.hl.on_yank() end,
 })
@@ -52,7 +50,12 @@ vim.pack.add({
     gh .. "stevearc/conform.nvim",
     gh .. "stevearc/oil.nvim",
     gh .. "folke/which-key.nvim",
+    gh .. "Mofiqul/vscode.nvim",
 })
+
+-- VS Code's dark colours on the terminal's own background
+require("vscode").setup({ transparent = true })
+vim.cmd.colorscheme("vscode")
 
 require("tools")
 require("lsp")

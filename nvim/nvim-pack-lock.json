@@ -33,6 +33,10 @@
       "rev": "4111fbea7a68b1f64527f3e531f78be895b286ee",
       "src": "https://github.com/stevearc/oil.nvim"
     },
+    "vscode.nvim": {
+      "rev": "a2aee499c7276228956eee6313b60639ea37a741",
+      "src": "https://github.com/Mofiqul/vscode.nvim"
+    },
     "which-key.nvim": {
       "rev": "3aab2147e74890957785941f0c1ad87d0a44c15a",
       "src": "https://github.com/folke/which-key.nvim"
