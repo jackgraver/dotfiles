@@ -117,7 +117,11 @@ hl.config({
         },
 
         -- Set to true to enable resizing windows by clicking and dragging on borders and gaps
-        resize_on_border = false,
+        -- Also makes the gap at the screen edge count as the window, which scrolling there needs
+        -- (off_window_axis_events below)
+        resize_on_border = true,
+        extend_border_grab_area = 8, -- at least the largest gaps_out
+        hover_icon_on_border = false,
 
         -- Please see https://wiki.hypr.land/configuring/extra/tearing/ before you turn this on
         allow_tearing = false,
@@ -274,6 +278,8 @@ hl.config({
         kb_rules   = "",
 
         follow_mouse = 1,
+        -- Scrolling over a gap scrolls the window next to it, as if the cursor were just inside
+        off_window_axis_events = 2,
 
         repeat_delay = 500, -- ms before a held key repeats, as in GNOME
 
@@ -361,6 +367,27 @@ hl.bind(mainMod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
 -- Move/resize windows with mainMod + LMB/RMB and dragging
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Pressing in the gap at the right screen edge presses the edge of the window beside it, so
+-- its scrollbar can be grabbed from there. Binds run before the click is delivered, so
+-- moving the cursor first is enough.
+hl.bind("mouse:272", function()
+    local pos, mon, ws = hl.get_cursor_pos(), hl.get_monitor_at_cursor(), hl.get_active_workspace()
+    if not (pos and mon and ws) then return end
+    local gap = 10 -- gaps_out.right, the border and a pixel to spare
+    if pos.x < mon.x + mon.width / mon.scale - gap then return end
+
+    local target
+    for _, w in ipairs(ws:get_windows()) do
+        local right = w.at.x + w.size.x
+        if pos.y >= w.at.y and pos.y < w.at.y + w.size.y then
+            -- Already on a window (floating or fullscreen)
+            if pos.x >= w.at.x and pos.x < right then return end
+            if not w.floating and pos.x - right < gap then target = right - 2 end
+        end
+    end
+    if target then hl.dispatch(hl.dsp.cursor.move({ x = target, y = pos.y })) end
+end, { non_consuming = true })
 
 -- Resize the focused window with mainMod + CTRL + arrows (hold to keep going)
 local resizeStep = 40
