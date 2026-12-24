@@ -40,23 +40,29 @@ gitsigns.setup({
     end,
 })
 
--- Format on save: Go and Rust always, the rest only where the project configures it
+-- Format on save: Go and Rust always, the rest only where the project configures it.
+-- C++ only with <leader>f, on the selection or the whole file.
 local conform = require("conform")
 local web = { "prettier" }
 conform.setup({
     formatters = {
         prettier = { require_cwd = true },
         stylua = { require_cwd = true },
+        ["clang-format"] = { cwd = require("conform.util").root_file({ ".clang-format" }), require_cwd = true },
     },
     formatters_by_ft = {
         go = { lsp_format = "prefer" },
         rust = { lsp_format = "prefer" },
         lua = { "stylua" },
+        c = { "clang-format" },
+        cpp = { "clang-format" },
         javascript = web, javascriptreact = web, typescript = web, typescriptreact = web,
         vue = web, css = web, scss = web, html = web, json = web, yaml = web, markdown = web,
     },
     default_format_opts = { lsp_format = "never" },
-    format_on_save = { timeout_ms = 2000 },
+    format_on_save = function(buf)
+        if not vim.tbl_contains({ "c", "cpp" }, vim.bo[buf].filetype) then return { timeout_ms = 2000 } end
+    end,
     notify_no_formatters = false,
 })
 map({ "n", "v" }, "<leader>f", function() conform.format({ lsp_format = "fallback" }) end, { desc = "Format" })
@@ -64,3 +70,15 @@ map({ "n", "v" }, "<leader>f", function() conform.format({ lsp_format = "fallbac
 local wk = require("which-key")
 wk.setup({ preset = "helix", icons = { mappings = false } })
 wk.add({ { "<leader>g", group = "Git" } })
+
+-- Build a CMake project and list the errors; ]q and [q go through them
+map("n", "<leader>m", function()
+    vim.cmd("silent! wall")
+    vim.cmd("silent make!")
+    vim.cmd("botright cwindow")
+    if #vim.fn.getqflist() == 0 then vim.notify("Build finished") end
+end, { desc = "Build" })
+vim.api.nvim_create_autocmd("FileType", {
+    pattern = { "c", "cpp", "glsl", "cmake" },
+    callback = function() vim.bo.makeprg = "cmake --build build" end,
+})

@@ -31,6 +31,7 @@ vim.lsp.config("lua_ls", {
 
 vim.lsp.enable({
     "gopls", "vtsls", "vue_ls", "rust_analyzer", "lua_ls", "bashls", "yamlls", "jsonls", "cssls",
+    "clangd", "glsl_analyzer", "neocmake",
 })
 
 vim.diagnostic.config({
@@ -48,5 +49,8 @@ vim.api.nvim_create_autocmd("LspAttach", {
         map("<leader>a", vim.lsp.buf.code_action, "Code action")
         map("<leader>d", vim.diagnostic.open_float, "Show problem")
         map("<leader>s", function() require("fzf-lua").lsp_document_symbols() end, "Symbols in file")
+        if vim.lsp.get_client_by_id(ev.data.client_id).name == "clangd" then
+            map("<leader>c", "<cmd>LspClangdSwitchSourceHeader<cr>", "Switch .cpp / .h")
+        end
     end,
 })

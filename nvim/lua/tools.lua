@@ -1,6 +1,6 @@
--- Installs what's missing on first start: language servers through Mason, syntax
+-- Installs what's missing on first start: language servers and formatters through Mason, syntax
 -- parsers through treesitter. Both stay in ~/.local/share/nvim.
-local servers = {
+local packages = {
     "gopls",
     "vtsls",
     "vue-language-server",
@@ -10,9 +10,13 @@ local servers = {
     "yaml-language-server",
     "json-lsp",
     "css-lsp",
+    "clangd",
+    "clang-format",
+    "glsl_analyzer",
+    "neocmakelsp",
 }
 local parsers = {
-    "bash", "css", "diff", "go", "gomod", "gosum", "html", "javascript", "jsdoc", "json",
+    "bash", "c", "cmake", "cpp", "css", "diff", "glsl", "go", "gomod", "gosum", "html", "javascript", "jsdoc", "json",
     "lua", "markdown", "markdown_inline", "python", "qmljs", "rust", "scss", "sql", "toml",
     "tsx", "typescript", "vim", "vimdoc", "vue", "yaml",
 }
@@ -20,7 +24,7 @@ local parsers = {
 require("mason").setup()
 local registry = require("mason-registry")
 registry.refresh(function()
-    for _, name in ipairs(servers) do
+    for _, name in ipairs(packages) do
         local ok, pkg = pcall(registry.get_package, name)
         if ok and not pkg:is_installed() and not pkg:is_installing() then pkg:install() end
     end
