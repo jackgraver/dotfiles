@@ -3,7 +3,7 @@
 
 -- class pattern -> workspace. "silent" puts the window there without switching to it.
 local homes = {
-    { class = "^herdr-app$",                    workspace = "4" },
+    { class = "^herdr-app$",                    workspace = "1" },
     { class = "^(org.mozilla.)?firefox$",        workspace = "2" },
     { class = "^(com.discordapp.)?[Dd]iscord$", workspace = "3" },
 }
@@ -33,7 +33,7 @@ hl.on("window.open", function (w)
     end
 end)
 
--- herdr, Firefox and Discord start from ~/.config/autostart (shared with GNOME);
+-- Firefox and Discord start from ~/.config/autostart (shared with GNOME);
 -- the rules above put them in place.
 
 -- Login layout on workspace 1: foot on the left, j-ai on the right. j-ai waits for
