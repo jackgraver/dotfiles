@@ -26,6 +26,9 @@ Rectangle {
     MouseArea {
         id: mouse
         anchors.fill: parent
+        // To the screen's edge above, and as far below
+        anchors.topMargin: -(Theme.barHeight - Theme.pillHeight) / 2
+        anchors.bottomMargin: anchors.topMargin
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton

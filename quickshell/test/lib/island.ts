@@ -5,15 +5,17 @@ import { center, keyboard, mouse, type Point } from "./input.ts";
 import { expect, fail, Failure, Interrupted, type Query } from "./expect.ts";
 
 export type Tool = "run" | "apps" | "clip";
-export type CardName = "volume" | "note" | "media" | "dash" | "run" | "apps" | "clip";
+export type CardName = "volume" | "notif" | "media" | "dash" | "run" | "apps" | "clip" | "shot" | "dictate" | "dictateRow";
 interface Box { x: number; y: number; w: number; h: number }
 
 export interface State {
-    mode: string; dashOpen: boolean; tool: "" | Tool; hovered: boolean;
+    mode: string; opened: "" | "dash" | Tool; hovered: boolean;
     cards: Record<CardName, number>;
     runText: string; runOutput: string; runExit: number; runAnswer: string;
     appsText: string; apps: string[]; appsSel: number;
     clip: string[]; clipSel: number;
+    inline: string; dictation: string; levels: number[]; clockX: number;
+    shotPicking: boolean; shotSaved: boolean; shot: { path: string; w: number; h: number } | null;
     holdMedia: boolean; playing: boolean; player: boolean;
     shape: Box; mask: Box;
 }
@@ -29,7 +31,7 @@ export const island = {
 
     mode: read(s => s.mode),
     hovered: read(s => s.hovered),
-    dashOpen: read(s => s.dashOpen),
+    dashOpen: read(s => s.opened === "dash"),
     card: (name: CardName) => read(s => s.cards[name]),
     cards: (...names: CardName[]) => read(s => names.map(n => s.cards[n])),
 
@@ -49,6 +51,13 @@ export const island = {
         items: read(s => s.clip),
         first: read(s => s.clip[0] ?? ""),
         selection: read(s => s.clipSel),
+    },
+
+    inline: read(s => s.inline),
+    shot: {
+        picking: read(s => s.shotPicking),
+        saved: read(s => s.shotSaved),
+        last: read(s => s.shot),
     },
 
     // The island's window on screen; the shape and mask are relative to it
@@ -101,20 +110,20 @@ export const island = {
     },
     async mustHaveKeyboard(): Promise<void> {
         const s = await island.state();
-        if (!s.tool && !s.dashOpen) throw new Failure(`the island doesn't have the keyboard (mode ${s.mode}); not typing`);
+        if (!s.opened) throw new Failure(`the island doesn't have the keyboard (mode ${s.mode}); not typing`);
     },
 
     // Back to idle with the pointer out of the way, from whatever a test left behind
     async reset(): Promise<void> {
         if (await island.mode() !== "notif") {
             const s = await island.state();
-            if (s.tool || s.dashOpen) await keyboard.press("esc");
+            if (s.opened) await keyboard.press("esc");
         }
         const c = center();
         await mouse.move(c.x, c.y);
         const settled = async () => {
             const s = await island.state();
-            return !s.tool && !s.dashOpen;
+            return !s.opened;
         };
         for (const end = Date.now() + 2000; !(await settled()); await sleep(50))
             if (Date.now() > end) fail(undefined, `couldn't get the island back to idle before the test (mode ${await island.mode()}): an earlier test left it stuck`);

@@ -8,6 +8,8 @@ export function run(cmd: string, args: string[] = [], input = ""): Promise<strin
             if (err) reject(new Error(`${cmd} ${args.join(" ")}: ${(stderr || err.message).trim()}`));
             else resolve(stdout);
         });
+        // A program that ends without reading its input isn't an error here
+        p.stdin?.on("error", () => {});
         p.stdin?.end(input);
     });
 }
@@ -19,6 +21,7 @@ export function launch(cmd: string, args: string[], input?: string): Promise<voi
         const p = spawn(cmd, args, { stdio: [input === undefined ? "ignore" : "pipe", "ignore", "ignore"] });
         p.on("error", reject);
         p.on("exit", () => resolve());
+        p.stdin?.on("error", () => {});
         p.stdin?.end(input);
     });
 }

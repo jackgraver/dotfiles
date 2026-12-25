@@ -17,6 +17,7 @@ export interface Point { x: number; y: number }
 interface Driver {
     move(p: Point): Promise<void>;
     click(): Promise<void>;
+    button(down: boolean): Promise<void>;
     key(combo: string): Promise<void>;
     type(text: string): Promise<void>;
     stop(): void;
@@ -33,6 +34,7 @@ async function dotool(): Promise<Driver> {
     return {
         move: p => send(`mouseto ${(p.x - screen.x) / screen.width} ${(p.y - screen.y) / screen.height}`),
         click: () => send("click left"),
+        button: down => send(down ? "buttondown left" : "buttonup left"),
         key: combo => send(`key ${combo}`),
         type: text => send(`type ${text}`),
         stop: () => daemon.kill(),
@@ -55,6 +57,7 @@ async function vinput(): Promise<Driver> {
     return {
         move: p => send(`move ${p.x - screen.x} ${p.y - screen.y}`),
         click: () => send("click"),
+        button: down => send(down ? "down" : "up"),
         key: combo => send(`key ${combo}`),
         type: text => send(`type ${text}`),
         stop: () => proc.stdin!.end(),
@@ -112,6 +115,14 @@ export const mouse = {
         if (x !== undefined && y !== undefined) await mouse.move(x, y);
         else await mouse.guard();
         await input().click();
+    },
+
+    async drag(x1: number, y1: number, x2: number, y2: number): Promise<void> {
+        await mouse.move(x1, y1);
+        await input().button(true);
+        await mouse.move((x1 + x2) / 2, (y1 + y2) / 2);
+        await mouse.move(x2, y2);
+        await input().button(false);
     },
 
     async guard(): Promise<void> {

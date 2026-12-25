@@ -11,16 +11,23 @@ import "calc.js" as Calc
 // field (it keeps the command, so Enter can still send it to a terminal after).
 // sudo commands always go to the terminal. Maths (2+3*4) shows its answer as you type,
 // and Enter copies the answer instead of running anything.
+// Ctrl+C stops a command running here.
 // ↑/↓ (or Ctrl+P/N) recall past commands.
-Card {
+Stage {
     id: run
+    name: "run"
+    summoned: true
+    quick: true
+    islandW: 560
+    // The output box keeps the same 14px from the bottom edge as from the sides
+    body: implicitHeight + (hasOutput ? 20 : 12)
 
-    signal done
     readonly property alias text: field.text
     readonly property string answer: Calc.evaluate(field.text)
     readonly property bool hasOutput: ran !== ""
     implicitHeight: hasOutput ? outputBox.y + outputBox.height : 54
 
+    function report() { return ({ runText: text, runOutput: output, runExit: exitCode, runAnswer: answer }); }
     function open() {
         field.text = "";
         back = -1;
@@ -38,24 +45,19 @@ Card {
         remember(cmd);
         if (answer !== "") {
             Clipboard.copy(answer);
-            done();
+            isl.close();
             return;
         }
         // sudo asks for a password, which only a terminal can give it
         if (here && !/^(sudo|sudoedit|doas)(\s|$)/.test(cmd)) {
-            proc.running = false;
-            output = "";
-            exitCode = -1;
-            ran = cmd;
-            proc.command = ["bash", "-c", 'exec 2>&1; bash -lc "$1"', "run", cmd];
-            proc.running = true;
+            start(cmd);
             field.selectAll();
             return;
         }
         // Shown dimmed at the top, as if typed. --hold leaves a shell open afterwards.
         Quickshell.execDetached(["kitty", "--class", "island-run", "--hold", "bash", "-ic",
             'printf "\\e[2m$ %s\\e[0m\\n" "$1"; eval "$1"', "run", cmd]);
-        done();
+        isl.close();
     }
 
     // ---- running here -------------------------------------------------------
@@ -64,15 +66,76 @@ Card {
     property int exitCode: -1      // -1 while running
     readonly property int keepLines: 400
 
+    // Beyond this the command is stopped: every line costs the shell time
+    readonly property int mostLines: 200000
+    property string next: ""       // waiting for the one before it to stop
+    property bool stopped: false
+
+    function start(cmd) {
+        ran = cmd;
+        output = "";
+        exitCode = -1;
+        stopped = false;
+        lines.recent = [];
+        lines.count = 0;
+        if (proc.running) {
+            next = cmd;
+            stop();
+            return;
+        }
+        // In a process group of its own, so stopping it stops what it started too
+        proc.command = ["setsid", "bash", "-c", 'exec 2>&1; bash -lc "$1"', "run", cmd];
+        proc.running = true;
+    }
+    function signalGroup(name) {
+        if (proc.running && proc.processId) Quickshell.execDetached(["kill", "-" + name, "--", "-" + proc.processId]);
+    }
+    function stop() {
+        signalGroup("TERM");
+        insist.restart();
+    }
+    Timer {
+        id: insist
+        interval: 1000
+        onTriggered: run.signalGroup("KILL")
+    }
+    Component.onDestruction: signalGroup("TERM")
+
+    // Shown a few times a second, however fast lines arrive: laying out the text is slow
+    Timer {
+        id: lines
+        property var recent: []
+        property int count: 0
+        interval: 80
+        onTriggered: run.output = recent.slice(-run.keepLines).join("\n")
+    }
     Process {
         id: proc
         stdout: SplitParser {
             onRead: line => {
-                const lines = (run.output + line + "\n").split("\n");
-                run.output = lines.slice(-run.keepLines - 1).join("\n");
+                if (run.next !== "" || run.stopped) return;
+                lines.recent.push(line);
+                if (lines.recent.length > 2 * run.keepLines) lines.recent = lines.recent.slice(-run.keepLines);
+                if (++lines.count >= run.mostLines) {
+                    lines.recent.push("(stopped: too much output)");
+                    run.stopped = true;
+                    run.stop();
+                }
+                if (!lines.running) lines.start();
             }
         }
-        onExited: code => run.exitCode = code
+        onExited: code => {
+            insist.stop();
+            if (run.next === "") {
+                lines.stop();
+                lines.triggered();
+                run.exitCode = code;
+                return;
+            }
+            const cmd = run.next;
+            run.next = "";
+            Qt.callLater(() => run.start(cmd));
+        }
     }
 
     // ---- history (newest last) ----------------------------------------------
@@ -146,7 +209,8 @@ Card {
             Keys.onPressed: e => {
                 const ctrl = e.modifiers & Qt.ControlModifier;
                 if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) run.launch(!!(e.modifiers & Qt.ShiftModifier));
-                else if (e.key === Qt.Key_Escape) run.done();
+                else if (e.key === Qt.Key_Escape) run.isl.close();
+                else if (ctrl && e.key === Qt.Key_C && proc.running && field.selectedText === "") run.stop();
                 else if (e.key === Qt.Key_Up || (ctrl && e.key === Qt.Key_P)) run.recall(1);
                 else if (e.key === Qt.Key_Down || (ctrl && e.key === Qt.Key_N)) run.recall(-1);
                 else return;
@@ -188,6 +252,7 @@ Card {
             horizontalCenter: parent.horizontalCenter
         }
         text: run.answer !== "" ? "↵ copy the answer      ↑↓ history      esc close"
+            : proc.running ? "↵ terminal      ⇧↵ here      ^C stop      ↑↓ history      esc close"
             : "↵ terminal      ⇧↵ here      ↑↓ history      esc close"
         color: Theme.muted
         font.family: Theme.sans
@@ -209,6 +274,8 @@ Card {
             id: ranLine
             anchors { left: parent.left; right: status.left; top: parent.top; margins: 12; rightMargin: 12 }
             text: "$ " + run.ran
+            textFormat: Text.PlainText
+            maximumLineCount: 1
             color: Theme.muted
             font.family: Theme.mono
             font.pixelSize: 11

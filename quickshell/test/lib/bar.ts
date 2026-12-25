@@ -13,8 +13,14 @@ export interface PanelState {
     open: boolean; visible: boolean; progress: number; face: number;
     pill: Box; shape: Box; mask: Box;
 }
+export interface WindowsState {
+    shown: boolean; settled: boolean; title: string;
+    highlight: { on: number; x: number; goal: number };
+    icons: { address: string; active: boolean; box: Box }[];
+}
 export interface State {
     popup: "" | Panel; testMode: boolean;
+    windows: WindowsState;
     audio: PanelState & { outputs: number };
     power: PanelState & { armed: "" | Action; ran: "" | Action; actions: Record<Action, Box> };
     batteries: PanelState & { pillShown: boolean };

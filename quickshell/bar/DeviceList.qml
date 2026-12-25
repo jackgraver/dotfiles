@@ -39,6 +39,7 @@ Column {
                 verticalCenter: parent.verticalCenter
             }
             text: choice.text
+            textFormat: Text.PlainText
             elide: Text.ElideRight
             color: choice.chosen ? Theme.text : Theme.muted
             font.family: Theme.sans

@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import QtQuick
 import qs
+import qs.components
 
 // Output and input volume and device, and a level per app that's playing.
 Column {
@@ -58,7 +59,7 @@ Column {
     Item { width: 1; height: 4; visible: audio.apps.length > 0 }
     SectionLabel { text: "Apps"; visible: audio.apps.length > 0 }
     Repeater {
-        model: audio.apps
+        model: ScriptModel { values: audio.live ? audio.apps : [] }
 
         Column {
             id: app
@@ -74,6 +75,8 @@ Column {
                     const media = app.props["media.name"];
                     return media && media !== name ? name + "  ·  " + media : name;
                 }
+                textFormat: Text.PlainText
+                maximumLineCount: 1
                 elide: Text.ElideRight
                 color: Theme.text
                 font.family: Theme.sans

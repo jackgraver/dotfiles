@@ -20,6 +20,7 @@ Item {
         color: Theme.surfaceHi
 
         Image {
+            id: cover
             anchors.fill: parent
             source: row.player?.trackArtUrl ?? ""
             fillMode: Image.PreserveAspectCrop
@@ -30,7 +31,7 @@ Item {
             anchors.centerIn: parent
             text: ""
             color: Theme.muted
-            visible: !row.player?.trackArtUrl
+            visible: cover.status === Image.Null || cover.status === Image.Error
         }
     }
 
@@ -46,6 +47,8 @@ Item {
         Text {
             width: parent.width
             text: row.player ? (row.player.trackTitle || "Unknown title") : "Nothing playing"
+            textFormat: Text.PlainText
+            maximumLineCount: 1
             color: row.player ? Theme.text : Theme.muted
             font.family: Theme.sans
             font.pixelSize: 14
@@ -55,6 +58,8 @@ Item {
         Text {
             width: parent.width
             text: row.player ? (row.player.trackArtist || row.player.identity) : ""
+            textFormat: Text.PlainText
+            maximumLineCount: 1
             color: Theme.muted
             font.family: Theme.sans
             font.pixelSize: 12

@@ -7,12 +7,18 @@ import qs.services
 
 // The island's dashboard (click the island). Left: time and calendar.
 // Right: media, volume, quick buttons and notifications.
-Card {
+Stage {
     id: dash
-    property var isl
+    name: "dash"
+    summoned: true
+    islandW: 660
+    side: 20
+    topGap: 10
+    body: 344
+    height: 314
 
     function run(cmd) {
-        dash.isl.dashOpen = false;
+        dash.isl.close();
         Quickshell.execDetached(cmd);
     }
 
@@ -84,40 +90,9 @@ Card {
             player: dash.isl.player
         }
 
-        // Volume
-        Row {
+        VolumeRow {
             width: parent.width
-            spacing: 12
-
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 16
-                text: dash.isl.muted ? "" : ""
-                color: dash.isl.muted ? Theme.alert : Theme.text
-                MouseArea {
-                    anchors.fill: parent
-                    anchors.margins: -6
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: if (dash.isl.sink?.audio) dash.isl.sink.audio.muted = !dash.isl.muted
-                }
-            }
-            Level {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 16 - 36 - 2 * parent.spacing
-                draggable: true
-                value: dash.isl.volume
-                dimmed: dash.isl.muted
-                onMoved: v => { if (dash.isl.sink?.audio) dash.isl.sink.audio.volume = v; }
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 36
-                horizontalAlignment: Text.AlignRight
-                text: Math.round(dash.isl.volume * 100) + "%"
-                color: Theme.text
-                font.family: Theme.mono
-                font.pixelSize: 12
-            }
+            node: dash.isl.sink
         }
 
         // Quick buttons
@@ -171,6 +146,7 @@ Card {
                 visible: Notifs.count > 0
                 text: "Clear"
                 color: clearArea.containsMouse ? Theme.accent : Theme.muted
+                Behavior on color { Feedback {} }
                 font.family: Theme.sans
                 font.pixelSize: 11
                 font.bold: true
@@ -190,14 +166,16 @@ Card {
             height: right.height - y
             clip: true
             spacing: 6
-            model: Notifs.list.slice().reverse()
+            // Keeps the rows that stay (and the scroll position) when one goes
+            model: ScriptModel { values: Notifs.list.slice().reverse() }
+            displaced: Transition { Spring { property: "y"; preset: Motion.slide } }
             boundsBehavior: Flickable.StopAtBounds
 
             Text {
                 visible: Notifs.count === 0
                 anchors.centerIn: parent
                 text: "All caught up"
-                color: Theme.dim
+                color: Theme.muted
                 font.family: Theme.sans
                 font.pixelSize: 12
             }
@@ -208,7 +186,7 @@ Card {
                 width: ListView.view.width
                 height: 50
                 radius: 12
-                color: itemArea.containsMouse ? Theme.dim : Theme.surfaceHi
+                color: itemArea.containsMouse || closeArea.containsMouse ? Theme.dim : Theme.surfaceHi
                 Behavior on color { Feedback {} }
 
                 MouseArea {
@@ -216,12 +194,7 @@ Card {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        const n = item.modelData;
-                        const act = n.actions.find(a => a.identifier === "default") ?? n.actions[0];
-                        if (act) act.invoke();
-                        n.dismiss();
-                    }
+                    onClicked: if (Notifs.open(item.modelData)) dash.isl.close()
                 }
 
                 ClippingRectangle {
@@ -232,7 +205,14 @@ Card {
                     height: 30
                     radius: 8
                     color: Theme.surface
+                    Icon {
+                        anchors.centerIn: parent
+                        text: "\uf0f3"
+                        color: Theme.accent
+                        visible: itemImage.status === Image.Null || itemImage.status === Image.Error
+                    }
                     Image {
+                        id: itemImage
                         anchors.fill: parent
                         source: Notifs.iconFor(item.modelData)
                         fillMode: Image.PreserveAspectCrop
@@ -251,6 +231,8 @@ Card {
                     Text {
                         width: parent.width
                         text: item.modelData.summary
+                        textFormat: Text.PlainText
+                        maximumLineCount: 1
                         color: Theme.text
                         font.family: Theme.sans
                         font.pixelSize: 12
@@ -278,6 +260,8 @@ Card {
                     font.pixelSize: 11
                     color: closeArea.containsMouse ? Theme.alert : Theme.muted
                     opacity: itemArea.containsMouse || closeArea.containsMouse ? 1 : 0
+                    Behavior on color { Feedback {} }
+                    Behavior on opacity { Fade {} }
                     MouseArea {
                         id: closeArea
                         anchors.fill: parent

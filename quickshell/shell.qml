@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import QtQuick
 import qs.bar
 import qs.island
+import qs.services
 
 ShellRoot {
     id: root
@@ -33,6 +34,32 @@ ShellRoot {
         description: "Paste something copied before"
         onPressed: root.toggle("clip")
     }
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "shot"
+        description: "Take a screenshot"
+        onPressed: Shot.pick()
+    }
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "window-next"
+        description: "Show the next window behind a maximized one"
+        onPressed: Windows.cycle(1)
+    }
+    GlobalShortcut {
+        appid: "quickshell"
+        name: "window-prev"
+        description: "Show the previous window behind a maximized one"
+        onPressed: Windows.cycle(-1)
+    }
+
+    Variants {
+        model: Shot.picking ? Quickshell.screens : []
+        ShotPicker {
+            required property var modelData
+            screen: modelData
+        }
+    }
 
     Variants {
         id: screens
@@ -43,6 +70,9 @@ ShellRoot {
             property var modelData
             readonly property alias island: islandWin.island
 
+            Wallpaper {
+                screen: perScreen.modelData
+            }
             Bar {
                 id: bar
                 screen: perScreen.modelData

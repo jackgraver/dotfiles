@@ -62,7 +62,7 @@ Column {
                     anchors.centerIn: parent
                     text: parent.modelData.day
                     color: parent.modelData.isToday ? Theme.bg
-                        : parent.modelData.inMonth ? Theme.text : Theme.dim
+                        : parent.modelData.inMonth ? Theme.text : Theme.muted
                     font.family: Theme.mono
                     font.pixelSize: 12
                     font.bold: parent.modelData.isToday

@@ -34,10 +34,15 @@ Singleton {
     readonly property int bumpOut: 420
     readonly property real bumpOvershoot: 2.2
 
+    // One pass of the light over something you're waiting for (dictation being written)
+    readonly property int working: 1100
+
     // ---- dwell: how long things stay -----------------------------------
     readonly property int volumeShown: 1600
     readonly property int noteShown: 5000
     readonly property int criticalNoteShown: 10000
+    // A screenshot offering to be edited or saved
+    readonly property int shotShown: 7000
     // A pointer that leaves the open dashboard for this long closes it
     readonly property int leaveGrace: 250
     // A second click within this long confirms a drastic action (shut down)

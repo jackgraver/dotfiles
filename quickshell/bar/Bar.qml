@@ -27,6 +27,9 @@ PanelWindow {
     WlrLayershell.namespace: "shell-bar"
 
     Workspaces {
+        id: workspaces
+        // Clear of the island in the middle
+        maxWidth: bar.width * 0.28
         anchors {
             left: parent.left
             leftMargin: 8
@@ -62,6 +65,7 @@ PanelWindow {
         function state(): string {
             return JSON.stringify({
                 popup: bar.popup, testMode: TestMode.on,
+                windows: workspaces.state(),
                 audio: volume.state(),
                 power: power.state(),
                 batteries: batteries.state()

@@ -9,16 +9,20 @@ import "match.js" as Match
 
 // Find an app and open it. Ranked by match (island/match.js), then by how often each
 // app is opened here. Typing > first switches to running a command.
-Card {
+Stage {
     id: launcher
+    name: "apps"
+    summoned: true
+    quick: true
+    islandW: 560
+    body: implicitHeight + 20
 
-    signal done
-    signal toRun
     readonly property alias text: field.text
     readonly property int rows: 7
     readonly property int rowH: 34
     implicitHeight: list.y + list.height + 8 + hint.height
 
+    function report() { return ({ appsText: text, apps: results.map(a => a.name), appsSel: sel }); }
     function open() {
         field.text = "";
         sel = 0;
@@ -41,8 +45,11 @@ Card {
         if (!app) return;
         counts[app.key] = (counts[app.key] ?? 0) + 1;
         if (!TestMode.on) store.setText(JSON.stringify(counts));
-        app.entry.execute();
-        done();
+        // execute() starts terminal programs without a terminal
+        if (app.entry.runInTerminal)
+            Quickshell.execDetached({ command: ["foot", ...app.entry.command], workingDirectory: app.entry.workingDirectory });
+        else app.entry.execute();
+        isl.close();
     }
     function move(step) {
         if (results.length > 0) sel = (sel + step + results.length) % results.length;
@@ -76,7 +83,7 @@ Card {
             x: 13
             anchors.verticalCenter: parent.verticalCenter
             width: 14
-            text: ""
+            text: "\uf002"
             color: Theme.accent
             font.pixelSize: 12
         }
@@ -101,9 +108,9 @@ Card {
 
             Keys.onPressed: e => {
                 const ctrl = e.modifiers & Qt.ControlModifier;
-                if (e.text === ">" && field.text === "") launcher.toRun();
+                if (e.text === ">" && field.text === "") launcher.isl.toggle("run");
                 else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) launcher.launch(launcher.sel);
-                else if (e.key === Qt.Key_Escape) launcher.done();
+                else if (e.key === Qt.Key_Escape) launcher.isl.close();
                 else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && e.key === Qt.Key_N)) launcher.move(1);
                 else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && e.key === Qt.Key_P)) launcher.move(-1);
                 else return;
@@ -139,7 +146,7 @@ Card {
                 width: list.width
                 height: launcher.rowH
                 radius: 10
-                color: chosen ? Theme.surfaceHi : "transparent"
+                color: chosen ? Theme.dim : "transparent"
                 Behavior on color { Feedback {} }
 
                 IconImage {

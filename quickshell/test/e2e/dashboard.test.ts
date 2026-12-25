@@ -52,7 +52,7 @@ test("cards only rise while it opens, and all go when it closes @motion", async 
     cards(closing).noOtherRises(null, "no card comes in while it closes");
     await expect(island.card("dash"), "dash card is gone").toBe(0);
     await expect.steady(island.mode, "no media card while still on the island", 400).toBe("idle");
-    await expect(island.cards("volume", "note", "media", "dash"), "no card at all").toBe([0, 0, 0, 0]);
+    await expect(island.cards("volume", "notif", "media", "dash"), "no card at all").toBe([0, 0, 0, 0]);
 });
 
 // The case the cards' only-rises guard is for: reopened while it closes, the island is

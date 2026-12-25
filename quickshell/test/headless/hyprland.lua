@@ -17,7 +17,13 @@ hl.config({
     input = { virtualkeyboard = { share_states = 1 } },
 })
 
+-- The nested window is never shown, so its own output gets no frames to draw and a
+-- screen capture never finishes. A headless output draws by itself: use that instead.
+hl.on("hyprland.start", function()
+    hl.exec_cmd("hyprctl output create headless SHELL-TEST && hyprctl eval 'hl.monitor({ output = \"WAYLAND-1\", disabled = true })'")
+end)
+
 hl.on("hyprland.start", function()
     local shell = os.getenv("ISLAND_TEST_SHELL")
-    hl.exec_cmd(shell and ("qs -p '" .. shell .. "'") or "qs")
+    hl.exec_cmd("env -u HL_INITIAL_WORKSPACE_TOKEN qs" .. (shell and (" -p '" .. shell .. "'") or ""))
 end)

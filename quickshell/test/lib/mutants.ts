@@ -18,6 +18,22 @@ const edit = (file: string, from: string, to: string): Edit[] => [{ file, from, 
 
 const MUTANTS: Mutant[] = [
     {
+        name: "note-time-runs", bug: "a notification's time runs out behind another stage",
+        edits: edit("island/NoteCard.qml", "held: card.isl.hovered || !card.active", "held: card.isl.hovered"),
+    },
+    {
+        name: "clock-jumps", bug: "the clock snaps aside instead of making room as the slot opens",
+        edits: edit("island/Island.qml", "(isl.width - implicitWidth - slot.at) / 2", "(isl.width - implicitWidth - isl.wantSlot) / 2"),
+    },
+    {
+        name: "note-first-action", bug: "clicking a notification takes its first action, whatever it is",
+        edits: edit("services/Notifs.qml", "n.actions.find(a => a.identifier === \"default\")", "n.actions.find(a => a.identifier === \"default\") ?? n.actions[0]"),
+    },
+    {
+        name: "note-lost-to-tool", bug: "a notification arriving while a tool is open never shows",
+        edits: edit("island/NoteCard.qml", "card.missed = n;", ""),
+    },
+    {
         name: "hover-edge", bug: "the pixels above the pill don't count as the island",
         edits: edit("island/Island.qml", "        y: 0\n        width: isl.wantW + 2 * pad", "        y: shape.y\n        width: isl.wantW + 2 * pad"),
     },
@@ -27,7 +43,7 @@ const MUTANTS: Mutant[] = [
     },
     {
         name: "no-leave-grace", bug: "leaving closes the dashboard at once (the compositor's brief leaves close it too)",
-        edits: edit("island/Island.qml", "if (isl.dashOpen) leaveTimer.restart();", "if (isl.dashOpen) isl.dashOpen = false;"),
+        edits: edit("island/Island.qml", "else if (isl.opened === \"dash\") leaveTimer.restart();", "else if (isl.opened === \"dash\") isl.close();"),
     },
     // Without its only-rises guard a card would flicker, but only on a spring bouncy
     // enough to drop back below "fits" after overshooting. Today's (Motion.grow) isn't:
@@ -50,7 +66,10 @@ const MUTANTS: Mutant[] = [
     },
     {
         name: "no-hold-media", bug: "closing the dashboard on the island brings the media card straight back",
-        edits: edit("island/Island.qml", "// Closing it means done with the island: no media card until the pointer comes back\n            holdMedia = true;", ""),
+        edits: [
+            { file: "island/Island.qml", from: "onStageChanged: if (hovered && stage && stage !== mediaCard) holdMedia = true", to: "" },
+            { file: "island/Island.qml", from: "isl.holdMedia = hovered && isl.stage !== null && isl.stage !== mediaCard;", to: "isl.holdMedia = false;" },
+        ],
     },
     {
         name: "test-writes-history", bug: "commands run in test mode are saved to the history",
@@ -62,11 +81,15 @@ const MUTANTS: Mutant[] = [
     },
     {
         name: "grab-both-windows", bug: "while typing, the focus grab holds the bar too, and keys never arrive",
-        edits: edit("island/Island.qml", "windows: isl.tool !== \"\" ? isl.grabWindows.slice(0, 1) : isl.grabWindows", "windows: isl.grabWindows"),
+        edits: edit("island/Island.qml", "windows: isl.typing ? isl.grabWindows.slice(0, 1) : isl.grabWindows", "windows: isl.grabWindows"),
     },
     {
         name: "terminal-ctrl-v", bug: "terminals get Ctrl+V, which they pass on, instead of pasting",
         edits: edit("services/Clipboard.qml", "wtype -M ctrl -M shift -k v -m shift -m ctrl", "wtype -M ctrl -k v -m ctrl"),
+    },
+    {
+        name: "highlight-chases", bug: "the workspace highlight follows a number still moving, and waits until it stops",
+        edits: edit("bar/Workspaces.qml", "target ? row.restingBefore(target.index) : 0", "target ? target.x : 0"),
     },
 ];
 

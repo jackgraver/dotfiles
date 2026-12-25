@@ -1,7 +1,6 @@
 import Quickshell.Services.Pipewire
 import QtQuick
 import qs
-import qs.components
 
 // Mute toggle, draggable level and percentage for one Pipewire node.
 Row {

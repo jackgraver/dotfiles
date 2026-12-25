@@ -6,15 +6,20 @@ import qs.services
 
 // Things copied before (services/Clipboard.qml). Enter pastes the chosen one into the
 // window you were in; Shift+Enter only copies it. Typing filters the list.
-Card {
+Stage {
     id: picker
+    name: "clip"
+    summoned: true
+    quick: true
+    islandW: 560
+    body: implicitHeight + 20
 
-    signal done
     readonly property alias text: field.text
     readonly property int rows: 7
     readonly property int rowH: 34
     implicitHeight: list.y + list.height + 8 + hint.height
 
+    function report() { return ({ clip: results, clipSel: sel }); }
     function open() {
         field.text = "";
         sel = 0;
@@ -33,7 +38,7 @@ Card {
         if (t === undefined) return;
         if (copyOnly) Clipboard.copy(t);
         else Clipboard.paste(t);
-        done();
+        isl.close();
     }
     function move(step) {
         if (results.length > 0) sel = (sel + step + results.length) % results.length;
@@ -52,7 +57,7 @@ Card {
             x: 13
             anchors.verticalCenter: parent.verticalCenter
             width: 14
-            text: ""
+            text: "\uf0ea"
             color: Theme.accent
             font.pixelSize: 12
         }
@@ -78,7 +83,7 @@ Card {
             Keys.onPressed: e => {
                 const ctrl = e.modifiers & Qt.ControlModifier;
                 if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) picker.choose(picker.sel, !!(e.modifiers & Qt.ShiftModifier));
-                else if (e.key === Qt.Key_Escape) picker.done();
+                else if (e.key === Qt.Key_Escape) picker.isl.close();
                 else if (e.key === Qt.Key_Delete && (e.modifiers & Qt.ShiftModifier)) Clipboard.forget(picker.results[picker.sel]);
                 else if (e.key === Qt.Key_Down || e.key === Qt.Key_Tab || (ctrl && e.key === Qt.Key_N)) picker.move(1);
                 else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab || (ctrl && e.key === Qt.Key_P)) picker.move(-1);
@@ -105,7 +110,7 @@ Card {
         height: picker.rows * picker.rowH
 
         Repeater {
-            model: picker.results
+            model: ScriptModel { values: picker.results }
 
             Rectangle {
                 id: row
@@ -116,7 +121,7 @@ Card {
                 width: list.width
                 height: picker.rowH
                 radius: 10
-                color: chosen ? Theme.surfaceHi : "transparent"
+                color: chosen ? Theme.dim : "transparent"
                 Behavior on color { Feedback {} }
 
                 Text {
@@ -128,11 +133,12 @@ Card {
                         verticalCenter: parent.verticalCenter
                     }
                     // One line: line breaks shown as ⏎, runs of spaces as one
-                    text: row.modelData.trim().replace(/\s*\n\s*/g, "  ⏎  ").replace(/[ \t]+/g, " ")
+                    text: row.modelData.slice(0, 300).trim().replace(/\s*\n\s*/g, "  ⏎  ").replace(/[ \t]+/g, " ")
                     textFormat: Text.PlainText
                     color: Theme.text
                     font.family: Theme.mono
                     font.pixelSize: 12
+                    font.bold: row.chosen
                     elide: Text.ElideRight
                 }
                 Text {

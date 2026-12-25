@@ -3,7 +3,7 @@
 // on its own (no GPU allocator without a session or a parent compositor), so this is
 // as headless as it gets: the real desktop shows nothing, its pointer and keyboard are
 // never touched, and the test's input goes to the nested one only (vinput).
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,6 +14,9 @@ const WORKSPACE = "special:island-test";
 
 let instance: { sig: string; pid: number } | null = null;
 let snapshot = "";
+// The run's own folder for what the shell would share with the real session: voxtype's
+// state files (dictation.test.ts plays the daemon) and screenshots
+export let testDir = "";
 // Marks this run's compositor and its qs: other runs may have theirs up at the same time
 const RUN = `${process.pid}-${Date.now()}`;
 
@@ -37,11 +40,14 @@ export async function startHeadless(shellDir: string): Promise<void> {
     snapshot = mkdtempSync(join(tmpdir(), "island-shell-"));
     cpSync(shellDir, snapshot, { recursive: true, filter: src => src !== join(shellDir, "test") });
     shellDir = snapshot;
+    testDir = mkdtempSync(join(tmpdir(), "island-dir-"));
+    mkdirSync(join(testDir, "voxtype"));
+    writeFileSync(join(testDir, "voxtype/state"), "idle");
     // Launched by the real Hyprland, so the window rules put it out of sight
     realSession();
     const before = new Set(readdirSync(hyprDir()));
     const rules = `{ workspace = "${WORKSPACE} silent", no_initial_focus = true, float = true, size = "1920 1080" }`;
-    const command = `ISLAND_TEST_RUN=${RUN} ISLAND_TEST_SHELL='${shellDir}' ${START}`;
+    const command = `ISLAND_TEST_RUN=${RUN} ISLAND_TEST_DIR='${testDir}' ISLAND_TEST_SHELL='${shellDir}' ${START}`;
     const answer = await run("hyprctl", ["dispatch", `hl.dsp.exec_cmd("${command}", ${rules})`]);
     if (answer.trim() !== "ok") throw new Error(`hyprctl: ${answer.trim()}`);
 
@@ -84,6 +90,7 @@ function realSession(): void {
 export async function stopHeadless(): Promise<void> {
     if (snapshot) rmSync(snapshot, { recursive: true, force: true });
     snapshot = "";
+    if (testDir) rmSync(testDir, { recursive: true, force: true });
     if (!instance) return;
     const { sig, pid } = instance;
     instance = null;

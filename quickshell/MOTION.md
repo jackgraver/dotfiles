@@ -10,7 +10,9 @@ named for that, never a number.
    a color changed because the pointer is on it. If a motion doesn't explain a
    change, it doesn't belong.
 2. **Nothing moves on its own.** No idle loops, pulses or breathing. The shell
-   is on screen all day; constant motion pulls the eye for no reason.
+   is on screen all day; constant motion pulls the eye for no reason. The one
+   exception is work you asked for and are waiting on (`Motion.working`): it moves
+   while the work runs and stops with it.
 3. **Size and place spring; everything else eases.** Springs carry momentum and
    can be interrupted mid-flight without a jump, which matters for shapes the
    pointer drives. Fades and colors don't need momentum, so they ease.
@@ -39,7 +41,7 @@ named for that, never a number.
 | a bar following a 0–1 value                      | `Spring { preset: Motion.track }`    | spring 5, damping 0.5 |
 | something new arriving (the island's squeeze)    | `Motion.bumpIn`, `bumpOut`           | 110ms in, 420ms out with overshoot |
 | content the island grows to hold                 | a `Card` with its `body`             | shows from 75% of the growth; leaves with `Fade` |
-| the island opening a tool asked for with a key   | `Motion.summon`; the card's `revealFrom: Motion.summonRevealFrom`, `fade: Motion.summonFade` | spring 8, damping 0.55; shows from 35%, 90ms fade |
+| the island opening a tool asked for with a key   | a `Stage` with `quick: true` (`Motion.summon`, `summonRevealFrom`, `summonFade`) | spring 8, damping 0.55; shows from 35%, 90ms fade |
 
 Something you summoned with a key is what you're waiting for, so it opens faster
 and shows sooner than things that appear on hover; closing stays the usual shrink.
@@ -53,6 +55,7 @@ within a fraction of a pixel, `track` within half a percent.
 |-----------------------------------------|-----------------------------|
 | inline volume after a change            | `Motion.volumeShown` 1.6s   |
 | a notification                          | `Motion.noteShown` 5s       |
+| a screenshot offering edit and save     | `Motion.shotShown` 7s       |
 | a critical notification                 | `Motion.criticalNoteShown` 10s |
 | pointer outside the open dashboard before it closes | `Motion.leaveGrace` 250ms |
 | a drastic action waiting for its second click | `Motion.confirmWindow` 3s |

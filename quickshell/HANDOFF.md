@@ -1,4 +1,4 @@
-# Quickshell handoff (2026-12-15)
+# Quickshell handoff (2026-12-24)
 
 Where the shell stands, how we work on it, and what's next. Read this before
 continuing; delete it once it's no longer useful.
@@ -36,17 +36,20 @@ continuing; delete it once it's no longer useful.
 ## Layout
 
 ```
-shell.qml                          one bar + one island per screen
+shell.qml                          one wallpaper + one bar + one island per screen
+Wallpaper.qml                      the background image (its path is in here, and in hypr/hyprlock.conf)
+ShotPicker.qml                     the frozen screen a screenshot is picked on
 Theme.qml  Motion.qml  MOTION.md   design: colours/fonts, motion values + principles
 Fade.qml Feedback.qml Spring.qml   motion building blocks (use these, never bare numbers)
-components/  Icon, Level, Card, Orb       shared widgets
-services/    Notifs, Clipboard,    notification server, clipboard history, Battery (no UI);
+components/  Icon, Level, Card, Orb, VolumeRow, Countdown, GrowingSize   shared widgets
+services/    Notifs, Clipboard,    notification server, clipboard history, Battery,
+             Windows, Dictation, Shot (no UI);
              TestMode              test mode
 bar/         Bar, Workspaces, Tray, Pill, Quiet, Batteries + BatteryRow, Volume + AudioPanel,
              Power, BarPanel (a pill growing into a panel, own layer window like the island's)
-island/      IslandWindow, Island, Card, RunCard, AppsCard, ClipCard, match.js, calc.js,
-             Dash, Calendar,
-             MediaRow, MediaButton, QuickButton
+island/      IslandWindow, Island, Stage (base of the next ones),
+             RunCard, AppsCard, ClipCard, Dash, DictateCard, ShotCard, NoteCard, MediaCard;
+             match.js, calc.js, Calendar, MediaRow, MediaButton, QuickButton, DictateRow, Waveform
 test/        run, motion-lint.sh, lib/ (framework), e2e/ and unit/ *.test.ts
 ```
 
@@ -56,10 +59,19 @@ part needs it. The island stays a sibling of `bar/` (own window, own state).
 
 ## Key ideas in the island
 
-- **Modes** (`isl.mode`): dash > notif > media (hover + player, unless `holdMedia`)
-  > volume flash > idle. `holdMedia` keeps the media card away after a notification
-  ends or the dashboard closes while the pointer is still on the island; it clears
-  when the pointer leaves.
+- **Stages** (`island/Stage.qml`): everything the island grows into is one, in a file of
+  its own that says when it wants to show (`wanted`), its size (`islandW`, `body`), what a
+  click does (`click()`) and what tests can read (`report()`). `Island.qml` shows the first
+  in its `stages` list that wants to; the order of that list is the priority. It does the
+  springs, placing, fading, input region and closing, the same for all.
+  **To add one**: the file, its line in `stages`, and its instance at the end of
+  `Island.qml`. If a key opens it: `summoned: true`, a GlobalShortcut in `shell.qml` and a
+  Hyprland bind. For tests, its name in `CardName` (`test/lib/island.ts`).
+- `isl.opened` is the summoned stage that is open (run, apps, clip, dash) or "". The others
+  come and go by themselves; a `Countdown` is the line that runs out under them, and holds
+  while the pointer is on the island or another stage is in front.
+- `holdMedia` keeps the media card away once something else showed under the pointer, until
+  the pointer leaves: a stage doesn't have to do anything for it.
 - **Input region** (`maskBox`): starts at the screen's top edge (the pixels above
   the pill count as the island); while the dashboard is open it reaches
   `reach` (80px) past it. The root `HoverHandler` covers that whole region;
@@ -158,8 +170,6 @@ ranked by `island/match.js` (exact > prefix > word start > initials > substring 
 close-together letters; keywords/generic name/command count 0.7) plus launch counts
 (`launch-counts.json`, skipped in test mode). Fixed 7-row list, so the island
 doesn't resize while typing. `>` as the first key switches to run-a-command.
-The island has one `tool` ("run", "apps" or "") for keyboard tools; a new tool is a
-card + a `tool` value + a GlobalShortcut in `shell.qml` + a Hyprland bind.
 Tests: `test/run match` for ranking; the e2e drives the card (never launches).
 Not checked by eye by Claude (no grim): icon sizes, row look.
 
@@ -175,9 +185,52 @@ Not checked by eye by Claude (no grim): icon sizes, row look.
   Super+Shift+V (Super+V is toggle-floating). Enter makes it the copy (no
   auto-paste yet); Shift+Delete forgets one. In test mode the list is snapshotted
   and restored, and the e2e puts the clipboard back.
-- No window switcher: the user switches with Super+1/2/3.
+- No window switcher: the user switches with Super+1/2/3. The one exception is a maximized
+  window (Super+F): the focused number in `bar/Workspaces.qml` opens up to show an icon per
+  window there (`services/Windows.qml`; click, Super+arrows, or Super+Tab).
 
-Next ideas: emoji, web search fallback.
+Next ideas: emoji, web search fallback, copying text out of a screenshot (tesseract).
+
+## Dictation and screenshots (built)
+
+- **Dictation** (Ctrl+Space, voxtype): `services/Dictation.qml` reads the daemon's state
+  files and, only while recording, the levels from `voxtype-audio-bridge`.
+  `DictateCard` is its stage; while a tool or the dashboard is open it shows as a
+  `DictateRow` in the slot next to the clock instead, as dictation can type into a tool.
+  The slot springs open and the clock moves with it; volume uses the same one.
+- **voxtype's config** (`~/.config/voxtype/config.toml`, not in this repo): its own overlay
+  and its "no speech" notification are off: dictation that heard nothing just closes. `[vad]` (Silero, fetched with `voxtype setup vad`) throws away recordings without
+  speech, which Whisper would otherwise turn into "you". It runs `post_output_command` even
+  then, but `pre_output_command` only when there is text, so the first leaves a file that
+  the second needs before it presses paste.
+- **Screenshots** (Print or Super+A): `ShotPicker` freezes the screen with a
+  `ScreencopyView` and renders the picked part from it, so there is no grim or slurp.
+  `services/Shot.qml` copies it at once; the island offers Edit (satty, set up in
+  `satty/config.toml`: every change is copied, Ctrl+S saves) and Save. Unsaved ones stay
+  in `$XDG_RUNTIME_DIR/shell-shots` for an hour.
+- Both read from `ISLAND_TEST_DIR` when it's set, so tests never see real dictation or
+  write to Pictures.
+- The test compositor draws on a headless output now (`test/headless/hyprland.lua`), so
+  screen captures work in it: `grim` can show what a change looks like there.
+
+## Lock screen
+
+`hypr/hyprlock.conf`, still hyprlock: a Quickshell one would have to be as safe. Restart
+and power off ask for a second click (`hypr/scripts/lock-power.sh`). To look at a change,
+run hyprlock in the test compositor, never with a wrong password (it counts towards
+locking the account).
+
+## Not done from the 2026-12-24 audit
+
+- The three tools each have their own search field, hint line and (apps, clip) list of rows
+  with the same keys: a shared `ToolField` and `PickList` would make a fourth one short.
+- Text styles (font, size, colour) are written out at each `Text`; a few named ones
+  (title, body, caption, mono) would let them change in one place.
+- Tab, arrows and Enter in the dashboard and bar panels (only Escape works).
+- Buttons for a notification's other actions; a click only takes the default one.
+- The window icons vanish at once when leaving a maximized workspace.
+- keyd's config, the autostart entries and the starship/mise lines of `~/.bashrc` aren't
+  in the repo.
 
 Keep extending the island the same way (it is the "mission control"): each
 ability is a provider or card, fast to open, keyboard-first, tested.

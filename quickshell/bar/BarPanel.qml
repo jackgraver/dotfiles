@@ -38,25 +38,35 @@ PanelWindow {
     anchors.right: true
     margins.right: Math.round(barWindow.width - pillAt.x - pill.width)
     implicitWidth: panelW + spare
-    implicitHeight: pillAt.y + panelH + spare
+    implicitHeight: pillAt.y + roomH + spare
+    // The tallest it has been since it opened: a panel getting shorter springs there, and
+    // a window that shrank at once would cut its bottom off
+    property real roomH: 0
+    function fit() { roomH = visible ? Math.max(roomH, panelH) : panelH; }
+    onPanelHChanged: fit()
+    Component.onCompleted: fit()
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    visible: open || curW > pill.width + 0.5 || curH > pill.height + 0.5
+    visible: open || (used && (curW > pill.width + 0.5 || curH > pill.height + 0.5))
+    // Opened, and not all the way closed yet. A pill getting narrower leaves curW behind
+    // for a moment too, and that shows nothing
+    property bool used: false
+    onOpenChanged: if (open) used = true
+    onVisibleChanged: {
+        if (!visible) used = false;
+        fit();
+    }
     WlrLayershell.namespace: "shell-bar-panel"
     // Keyboard for Escape; the focus grab moves it here
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     readonly property real wantW: open ? panelW : pill.width
     readonly property real wantH: open ? panelH : pill.height
-    // The springs run on these; the shape rounds them so its edges sit on whole pixels
-    property real curW: wantW
-    property real curH: wantH
-    property bool growingW: false
-    property bool growingH: false
-    onWantWChanged: growingW = wantW > curW
-    onWantHChanged: growingH = wantH > curH
-    Behavior on curW { Spring { preset: pop.growingW ? Motion.grow : Motion.shrink } }
-    Behavior on curH { Spring { preset: pop.growingH ? Motion.grow : Motion.shrink } }
+    // The shape rounds these so its edges sit on whole pixels
+    readonly property real curW: sizeW.at
+    readonly property real curH: sizeH.at
+    GrowingSize { id: sizeW; to: pop.wantW }
+    GrowingSize { id: sizeH; to: pop.wantH }
 
     // Input only on the finished panel, not the moving shape: the compositor doesn't
     // redo the region every frame

@@ -51,7 +51,9 @@ local menu        = "rofi -show drun"
 -- Or execute your favorite apps at launch like this:
 --
 hl.on("hyprland.start", function ()
-  hl.exec_cmd("qs")
+  -- Without the token that sends the first window an app opens to the workspace it started on:
+  -- for the shell that would be the first app launched from it
+  hl.exec_cmd("env -u HL_INITIAL_WORKSPACE_TOKEN qs")
   -- Dark mode: color-scheme for GTK4/libadwaita apps, gtk-theme for GTK3 apps
   hl.exec_cmd("gsettings set org.gnome.desktop.interface color-scheme prefer-dark")
   hl.exec_cmd("gsettings set org.gnome.desktop.interface gtk-theme adw-gtk3-dark")
@@ -104,7 +106,7 @@ hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 -- Refer to https://wiki.hypr.land/configuring/core/config-options/
 hl.config({
     general = {
-        gaps_in  = 4,
+        gaps_in  = 2,
         gaps_out = { top = 4, right = 8, bottom = 8, left = 8 },
 
         -- 1px border, hidden when a workspace has only one tiled window (rule below).
@@ -240,7 +242,7 @@ hl.config({
 
 hl.config({
     misc = {
-        -- Plain near-black background (simple-track neutral), no wallpaper program needed
+        -- Near-black (simple-track neutral) until quickshell/Wallpaper.qml draws the wallpaper
         force_default_wallpaper = 0,
         disable_hyprland_logo   = true,
         disable_splash_rendering = true,
@@ -250,6 +252,10 @@ hl.config({
         mouse_move_enables_dpms  = true,
         -- An app that asks for focus (e.g. relaunching Discord from rofi) takes you to it
         focus_on_activate        = true,
+        -- Going to a window behind a maximized one maximizes that one instead
+        on_focus_under_fullscreen = 1,
+        -- If hyprlock dies, a new one can take over the lock (hyprctl dispatch from another tty)
+        allow_session_lock_restore = true,
     },
 })
 
@@ -301,13 +307,6 @@ hl.gesture({
     action = "workspace"
 })
 
--- Example per-device config
--- See https://wiki.hypr.land/configuring/core/devices/ for more
-hl.device({
-    name        = "epic-mouse-v1",
-    sensitivity = -0.5,
-})
-
 
 ---------------------
 ---- KEYBINDINGS ----
@@ -319,7 +318,7 @@ local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
 -- closeWindowBind:set_enabled(false)
-hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"))
+hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("uwsm stop"))
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
@@ -329,6 +328,9 @@ hl.bind(mainMod .. " + X", hl.dsp.global("quickshell:run"))
 hl.bind(mainMod .. " + SPACE", hl.dsp.global("quickshell:apps"))
 -- Paste something copied before (quickshell/island/ClipCard.qml)
 hl.bind(mainMod .. " + V", hl.dsp.global("quickshell:clip"))
+-- Screenshot (quickshell/ShotPicker.qml): Print, or Super+A for an area
+hl.bind("Print", hl.dsp.global("quickshell:shot"))
+hl.bind(mainMod .. " + A", hl.dsp.global("quickshell:shot"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 -- System settings (Wi-Fi, Bluetooth, sound, users); its Display/Keyboard pages do not affect Hyprland
@@ -343,10 +345,15 @@ hl.bind("CTRL + space", hl.dsp.exec_cmd("voxtype record toggle"))
 hl.bind("XF86Launch5", hl.dsp.global("com.discordapp.Discord:discord-toggle-mute"))
 
 -- Move focus with mainMod + arrow keys
-hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
-hl.bind(mainMod .. " + right", hl.dsp.focus({ direction = "right" }))
-hl.bind(mainMod .. " + up",    hl.dsp.focus({ direction = "up" }))
-hl.bind(mainMod .. " + down",  hl.dsp.focus({ direction = "down" }))
+-- While a window is maximized the tiles are out of sight, so the arrows go along the
+-- bar's icons instead: left/up back, right/down on (quickshell/services/Windows.qml)
+for dir, behind in pairs({ left = "prev", up = "prev", right = "next", down = "next" }) do
+    hl.bind(mainMod .. " + " .. dir, function()
+        local ws = hl.get_active_workspace()
+        hl.dispatch(ws and ws.has_fullscreen and hl.dsp.global("quickshell:window-" .. behind)
+            or hl.dsp.focus({ direction = dir }))
+    end)
+end
 
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
@@ -418,8 +425,16 @@ end
 -- Groups: several windows as tabs in one tile. ALT + arrows moves a window into the
 -- group on that side, or out of its own group.
 hl.bind(mainMod .. " + G", hl.dsp.group.toggle())
-hl.bind(mainMod .. " + TAB", hl.dsp.group.next())
-hl.bind(mainMod .. " + SHIFT + TAB", hl.dsp.group.prev())
+-- TAB: the next tab in a group; otherwise the next window behind a maximized one, in the
+-- order of the bar's icons (quickshell/services/Windows.qml)
+local function tab(inGroup, behind)
+    return function()
+        local w = hl.get_active_window()
+        hl.dispatch(w and w.group and inGroup or behind)
+    end
+end
+hl.bind(mainMod .. " + TAB", tab(hl.dsp.group.next(), hl.dsp.global("quickshell:window-next")))
+hl.bind(mainMod .. " + SHIFT + TAB", tab(hl.dsp.group.prev(), hl.dsp.global("quickshell:window-prev")))
 for _, dir in ipairs({ "left", "right", "up", "down" }) do
     hl.bind(mainMod .. " + ALT + " .. dir, hl.dsp.window.move({ direction = dir, group_aware = true }))
 end
@@ -495,6 +510,27 @@ hl.window_rule({
     float  = true,
     size   = "900 520",
     center = true,
+})
+
+-- The screenshot editor, over what you were doing
+hl.window_rule({
+    name   = "satty",
+    match  = { class = "^com\\.gabm\\.satty$" },
+    float  = true,
+    center = true,
+})
+-- The frozen screen looks like the real one: fading it would only flash
+hl.layer_rule({
+    name    = "no-anim-shot",
+    match   = { namespace = "^shell-shot$" },
+    no_anim = true,
+})
+
+-- Bar panels grow out of their pill themselves (quickshell/bar/BarPanel.qml)
+hl.layer_rule({
+    name    = "no-anim-bar-panel",
+    match   = { namespace = "^shell-bar-panel$" },
+    no_anim = true,
 })
 
 require("workspaces")

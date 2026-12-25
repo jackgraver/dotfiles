@@ -12,7 +12,7 @@ Item {
     signal moved(real value)
 
     // Eases toward value when it changes, but starts filled in rather than growing from 0
-    property real shown: Math.max(0, Math.min(1, value))
+    property real shown: Math.max(0, Math.min(1, isFinite(value) ? value : 0))
     Behavior on shown {
         enabled: !drag.pressed
         Spring { preset: Motion.track }

@@ -1,0 +1,20 @@
+# The screenshot editor, opened from the island (quickshell/services/Shot.qml).
+# Every change goes to the clipboard by itself; Ctrl+S also saves a file; Enter or Esc closes.
+[general]
+early-exit = ["save", "save-as"]
+auto-copy = true
+copy-command = "wl-copy"
+output-filename = "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+initial-tool = "arrow"
+actions-on-enter = ["save-to-clipboard", "exit"]
+actions-on-escape = ["exit"]
+disable-notifications = true
+no-window-decoration = true
+
+[font]
+family = "Adwaita Sans"
+style = "Bold"
+
+# quickshell/Theme.qml's accents; the first is the default
+[color-palette]
+palette = ["#ff6f7dff", "#eeaee0ff", "#b49bffff", "#7fd8ffff", "#f2cf86ff", "#181715ff", "#ffffffff"]

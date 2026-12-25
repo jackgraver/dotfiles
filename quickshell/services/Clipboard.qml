@@ -11,28 +11,53 @@ Singleton {
     id: clip
 
     readonly property int keep: 50
+    // Longer copies aren't remembered: filtering the list would stall the shell
+    readonly property int longest: 500000
     // Briefly undefined while a reload restores it
     readonly property var items: saved.items ?? []
 
     function copy(text) {
-        Quickshell.execDetached(["wl-copy", "--", text]);
+        send(text, false);
+    }
+    // On stdin: a program's arguments can't hold more than 128 KB
+    function send(text, thenPaste) {
+        writer.text = text;
+        writer.thenPaste = thenPaste;
+        writer.stdinEnabled = true;
+        writer.running = true;
+    }
+    Process {
+        id: writer
+        property string text
+        property bool thenPaste
+        command: ["wl-copy", "--type", "text/plain"]
+        onStarted: {
+            write(text);
+            stdinEnabled = false;
+        }
+        onExited: code => { if (code === 0 && thenPaste) clip.pasteKeys(); }
     }
     // Copy it, then paste into the window that gets the keyboard back once the island
     // closes. Terminals paste with Ctrl+Shift+V (Ctrl+V is a key they pass on).
     readonly property var terminals: ["kitty", "herdr-app", "island-run", "foot", "footclient", "Alacritty",
         "org.wezfurlong.wezterm", "com.mitchellh.ghostty", "org.gnome.Ptyxis", "org.gnome.Console"]
     function paste(text) {
-        copy(text);
+        send(text, true);
+    }
+    function pasteKeys() {
         Quickshell.execDetached(["sh", "-c",
             'sleep 0.2; class=$(hyprctl activewindow -j | jq -r .class); ' +
             'if printf "%s\\n" "$@" | grep -qxF -- "$class"; then wtype -M ctrl -M shift -k v -m shift -m ctrl; ' +
             'else wtype -M ctrl -k v -m ctrl; fi', "paste"].concat(terminals));
     }
     function forget(text) {
+        // Still on the clipboard, it would be back in the list after a reload
+        if (text === items[0])
+            Quickshell.execDetached(["sh", "-c", "wl-paste --list-types | grep -q '^image/' || wl-copy --clear"]);
         saved.items = saved.items.filter(t => t !== text);
     }
     function add(text) {
-        if (text.trim() === "") return;
+        if (text.length > longest || text.trim() === "") return;
         saved.items = [text].concat(saved.items.filter(t => t !== text)).slice(0, keep);
     }
 

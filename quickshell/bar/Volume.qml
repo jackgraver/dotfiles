@@ -10,7 +10,7 @@ Pill {
     id: vol
     required property var barWindow
     readonly property PwNode sink: Pipewire.defaultAudioSink
-    readonly property real level: sink?.audio?.volume ?? 0
+    readonly property real level: sink?.audio?.volume || 0
     readonly property bool muted: sink?.audio?.muted ?? false
 
     PwObjectTracker { objects: [vol.sink] }

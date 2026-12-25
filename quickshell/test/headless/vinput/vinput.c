@@ -2,6 +2,7 @@
 // command a line (dotool can't reach it: a nested compositor reads no real devices):
 //   move X Y        put the pointer at X,Y in pixels (argv is the output's size)
 //   click           left button down and up
+//   down, up        press or let go of the left button, for a drag
 //   key super+x     press a combination: modifiers, then a key (esc, enter, up, …)
 //   type TEXT       type the rest of the line
 // The keyboard sends the standard us keymap and its key codes: the compositor applies
@@ -141,6 +142,10 @@ int main(int argc, char **argv) {
             zwlr_virtual_pointer_v1_button(pointer, now(), BTN_LEFT, WL_POINTER_BUTTON_STATE_PRESSED);
             zwlr_virtual_pointer_v1_frame(pointer);
             zwlr_virtual_pointer_v1_button(pointer, now(), BTN_LEFT, WL_POINTER_BUTTON_STATE_RELEASED);
+            zwlr_virtual_pointer_v1_frame(pointer);
+        } else if (!strcmp(line, "down") || !strcmp(line, "up")) {
+            zwlr_virtual_pointer_v1_button(pointer, now(), BTN_LEFT,
+                line[0] == 'd' ? WL_POINTER_BUTTON_STATE_PRESSED : WL_POINTER_BUTTON_STATE_RELEASED);
             zwlr_virtual_pointer_v1_frame(pointer);
         } else if (!strncmp(line, "key ", 4)) {
             key_combo(line + 4);

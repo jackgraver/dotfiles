@@ -18,12 +18,13 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "shell-island"
     // Keyboard for typing a command, and for Esc on the dashboard
-    WlrLayershell.keyboardFocus: islandItem.tool !== "" || islandItem.dashOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: islandItem.opened !== "" ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     mask: Region { item: islandItem.mask }
 
     Island {
         id: islandItem
+        screenName: win.screen?.name ?? ""
         // Full width: the centre stays put when the mode (and target width) changes
         width: parent.width
         height: parent.height

@@ -14,7 +14,7 @@ const consts = { pi: Math.PI, e: Math.E };
 function tokens(text) {
     const out = [];
     const re = /\s*(?:(\d+(?:\.\d*)?|\.\d+)|([a-z]+)|(\*\*|[-+*\/^%()×÷]))/y;
-    const src = text.toLowerCase().replace(/,/g, "");
+    const src = text.toLowerCase().replace(/\d{1,3}(,\d{3})+(?!\d)/g, n => n.replace(/,/g, ""));
     let m;
     while (re.lastIndex < src.length) {
         if (/^\s*$/.test(src.slice(re.lastIndex))) break;
@@ -89,6 +89,8 @@ function evaluate(text) {
 
 // 12 significant digits, no float noise (0.1+0.2 is 0.3), no exponent for everyday sizes
 function format(v) {
+    // Whole numbers a double holds exactly have no noise to round away
+    if (Number.isInteger(v) && Math.abs(v) <= 2 ** 53) return String(v);
     const r = Number(v.toPrecision(12));
     if (r !== 0 && (Math.abs(r) >= 1e15 || Math.abs(r) < 1e-6)) return r.toExponential().replace("e+", "e");
     return String(r);
