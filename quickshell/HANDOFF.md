@@ -198,8 +198,9 @@ Next ideas: emoji, web search fallback, copying text out of a screenshot (tesser
   `DictateCard` is its stage; while a tool or the dashboard is open it shows as a
   `DictateRow` in the slot next to the clock instead, as dictation can type into a tool.
   The slot springs open and the clock moves with it; volume uses the same one.
-- **voxtype's config** (`~/.config/voxtype/config.toml`, not in this repo): its own overlay
-  and its "no speech" notification are off: dictation that heard nothing just closes. `[vad]` (Silero, fetched with `voxtype setup vad`) throws away recordings without
+- **voxtype's config** (`voxtype/config.toml`): its own overlay
+  and its notifications are off, except errors: dictation that heard nothing just closes.
+  `[vad]` (Silero, fetched with `voxtype setup vad`) throws away recordings without
   speech, which Whisper would otherwise turn into "you". It runs `post_output_command` even
   then, but `pre_output_command` only when there is text, so the first leaves a file that
   the second needs before it presses paste.

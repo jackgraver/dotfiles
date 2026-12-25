@@ -15,7 +15,7 @@ link() {
   echo "linked $dst"
 }
 
-for p in hypr quickshell waybar foot fastfetch nvim satty starship.toml git/ignore \
+for p in hypr quickshell waybar foot fastfetch nvim satty starship.toml git/ignore voxtype/config.toml \
          systemd/user/hc-web.service systemd/user/herdr-sessions.service \
          systemd/user/voxtype.service.d; do
   link "$p"

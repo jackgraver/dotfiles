@@ -5,6 +5,7 @@ My Fedora + Hyprland setup. Each folder is symlinked into `~/.config/`:
 - `hypr/` → `~/.config/hypr` (Hyprland config, Lua)
 - `quickshell/` → `~/.config/quickshell` (bar + dynamic island, run with `qs`)
 - `satty/` → `~/.config/satty` (the screenshot editor)
+- `voxtype/config.toml` (dictation; needs `voxtype setup --download` and `voxtype setup vad` for its models)
 - `waybar/` → `~/.config/waybar` (old bar, kept for reference; no longer started)
 - `foot/`, `fastfetch/`, `starship.toml` (terminal, its greeting, and the prompt)
 - `nvim/` → `~/.config/nvim` (LSP, highlighting, completion, fuzzy finder, VS Code colours)

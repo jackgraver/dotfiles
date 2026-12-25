@@ -1,0 +1,29 @@
+[hotkey]
+enabled = false   # GNOME custom shortcut (Ctrl+Space) runs `voxtype record toggle`
+
+[whisper]
+model = "medium.en"
+language = "en"
+threads = 12                        # default auto-detect is typically only ~4
+context_window_optimization = true  # speeds up clips under ~22s
+
+[output]
+# Paste mode can't send keys on GNOME (it only supports wtype/ydotool/eitype), so:
+# copy to the clipboard, then press Ctrl+Shift+V ourselves via dotool.
+mode = "clipboard"
+# The post command runs even when nothing was heard, the pre command only when there is
+# text: without its file there is nothing to paste.
+pre_output_command = "touch $XDG_RUNTIME_DIR/voxtype/has-text"
+post_output_command = "if rm $XDG_RUNTIME_DIR/voxtype/has-text 2>/dev/null; then sleep 0.05; echo key ctrl+shift+v | dotool; fi"
+
+[output.notification]
+on_no_speech = false
+on_transcription = false
+
+[osd]
+enabled = false
+
+# Throws away recordings without speech (Whisper turns silence into "you")
+[vad]
+enabled = true
+backend = "whisper"
