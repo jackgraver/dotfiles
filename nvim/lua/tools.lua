@@ -14,6 +14,7 @@ local packages = {
     "clang-format",
     "glsl_analyzer",
     "neocmakelsp",
+    "stylua",
 }
 local parsers = {
     "bash", "c", "cmake", "cpp", "css", "diff", "glsl", "go", "gomod", "gosum", "html", "javascript", "jsdoc", "json",
