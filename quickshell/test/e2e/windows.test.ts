@@ -1,5 +1,6 @@
 // The windows behind a maximized one, as icons in the bar
 import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "../lib/index.ts";
 import { shell, sleep } from "../lib/shell.ts";
@@ -105,6 +106,43 @@ test("Super+arrow while maximized shows the next window at once, with no fade", 
     await expect([before, after].sort(), "only the other window is on screen").toBe(["0000FF", "FF0000"]);
     await expect(enabled, "other animations are back on").toBe(true);
     await t.mouse.restore(await t.mouse.position());
+});
+
+const sizes = async () => (await shell.hypr<{ size: number[] }[]>("clients")).map(c => c.size.join("x")).sort();
+
+test("windows behind a maximized one keep its size, so switching resizes nothing", async t => {
+    if (!shell.isTest) t.skip("moves windows around: test compositor only");
+    const log = join(t.tmpdir(), "resizes");
+    writeFileSync(log, "");
+    for (let i = 0; i < 3; i++) await t.terminal(`trap 'echo x >> ${log}' WINCH; while :; do sleep 0.05; done`);
+    await sleep(500);
+    const tiled = await sizes();
+    await t.keyboard.press("super+f");
+    await expect(async () => new Set(await sizes()).size, "all the size of the maximized one").toBe(1);
+    await sleep(500);
+    const before = readFileSync(log, "utf8");
+    for (let i = 0; i < 3; i++) {
+        await t.keyboard.press("super+right");
+        await sleep(300);
+        await t.mouse.restore(await t.mouse.position());
+    }
+    await expect(readFileSync(log, "utf8") === before, "no app was resized by switching").toBe(true);
+    await t.keyboard.press("super+f");
+    await expect(sizes, "tiled again, each at its own size").toBe(tiled);
+});
+
+test("a maximized window that's floated, then tiled again, leaves both tiles their own size", async t => {
+    if (!shell.isTest) t.skip("moves windows around: test compositor only");
+    for (let i = 0; i < 2; i++) await t.terminal("exec sleep 60");
+    await sleep(500);
+    const tiled = await sizes();
+    // Floating keeps it maximized; the second Super+F ends that
+    for (const key of ["super+f", "super+shift+v", "super+f", "super+shift+v"]) {
+        await t.keyboard.press(key);
+        await sleep(500);
+        await t.mouse.restore(await t.mouse.position());
+    }
+    await expect(sizes, "as before").toBe(tiled);
 });
 
 test("hovering an icon shows its window's title", async t => {
