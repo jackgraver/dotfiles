@@ -43,10 +43,16 @@ async function dotool(): Promise<Driver> {
 
 const VINPUT = join(dirname(fileURLToPath(import.meta.url)), "../headless/vinput");
 
-async function vinput(): Promise<Driver> {
+/** Builds it if it's missing or out of date. Runs started together must do this before they start. */
+export async function buildVinput(): Promise<string> {
     const bin = join(VINPUT, "vinput");
     if (!existsSync(bin) || statSync(bin).mtimeMs < statSync(join(VINPUT, "vinput.c")).mtimeMs)
         await run(join(VINPUT, "build.sh"));
+    return bin;
+}
+
+async function vinput(): Promise<Driver> {
+    const bin = await buildVinput();
     const proc = spawn(bin, [String(screen.width), String(screen.height)], { stdio: ["pipe", "pipe", "inherit"] });
     const lines = createInterface({ input: proc.stdout! })[Symbol.asyncIterator]();
     // It answers each command once it's done

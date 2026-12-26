@@ -11,6 +11,8 @@ test/run                      everything: unit, then e2e
 test/run clipboard run        some areas (a file's name in e2e/ or unit/), or unit / e2e
 test/run --grep @motion       tests whose "area title" matches (regex, any case)
 test/run --list               what would run
+test/run --jobs 1             one compositor instead of 4 (easier to follow; --live always is)
+test/run --bail               stop at the first test that fails
 test/run --shell D            test the shell in folder D (default: the one next to test/)
 test/run --live               e2e on the real desktop (real pointer) instead of hidden
 test/mutants                  do the tests catch real bugs? (below)
@@ -130,6 +132,8 @@ runs on the real desktop (real media players and notifications, real monitors).
   folder at the start and runs qs from there: qs reloads on every save in its folder,
   and someone may be editing it during the run. A run tests what was on disk when it
   started. Its state files (history, counts) are the copy's, not the user's.
+- **Several at once.** The e2e areas are spread over 4 compositors, so all of it takes ~40s
+  instead of ~2 min. Each area's output is printed once its compositor is done.
 - **Runs at the same time don't mix.** `headless/start.sh` marks the compositor and its
   qs with the run's token (`ISLAND_TEST=<token>`); a run only finds, talks to and stops
   its own. Also: private D-Bus (its notification server and tray don't take over the
@@ -157,7 +161,8 @@ runs on the real desktop (real media players and notifications, real monitors).
 ## Do the tests catch bugs? (`test/mutants`)
 
 `test/mutants [name…]` puts real bugs back into a copy of the shell, one at a time, and
-runs the e2e against it (`--shell DIR`); every one must fail. A clean copy runs first
+runs the e2e against it (`--shell DIR`); every one must fail. Four run at once, and each
+stops at the first test that fails twice in a row (once can be the machine being busy). A clean copy runs first
 and must pass. Mutants live in `lib/mutants.ts`; add one when a bug is fixed. As of
 2026-12-15, all 11 caught:
 
