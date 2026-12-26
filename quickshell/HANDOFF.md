@@ -5,9 +5,8 @@ continuing; delete it once it's no longer useful.
 
 ## How we work
 
-- Edit **directly in the main checkout** (`~/dotfiles`), uncommitted, so changes
-  go live (`~/.config/quickshell` → `~/dotfiles/quickshell`). Don't ask about
-  committing; the user will say when.
+- Edit in a worktree, uncommitted; the user makes it live with `dots try <name>` (see
+  `CLAUDE.md` in the root). Don't ask about committing; the user will say when.
 - Don't hand screenshots to the user; checking things yourself is fine.
 - **Tests leave no trace.** `services/TestMode.qml`: the e2e calls
   `qs ipc call test start` before each test (and `stop` when the run ends, however
@@ -20,7 +19,8 @@ continuing; delete it once it's no longer useful.
   the test compositor.
 - PersistentProperties: typed values only (`list<string>`, `bool`, …). A `var` holding a
   JS array comes back empty after a reload (it belonged to the old shell's engine).
-- After every change: make sure the live shell reloaded (below), then run
+- After every change: if your worktree is live (`dots ls`), make sure the shell reloaded
+  (below), then run
   `test/motion-lint.sh` and `test/run` before reporting back.
 - `test/run` (unit + e2e; `test/run clipboard`, `--grep @motion`, `--list`; see
   `test/FRAMEWORK.md`) runs the e2e in a hidden nested Hyprland by default, against a

@@ -1,0 +1,18 @@
+# What install.sh links and bin/dots swaps: <path in repo> [destination, default ~/.config/<path>]
+hypr
+quickshell
+waybar
+foot
+fastfetch
+nvim
+satty
+starship.toml
+git/ignore
+voxtype/config.toml
+systemd/user/hc-web.service
+systemd/user/herdr-sessions.service
+systemd/user/voxtype.service.d
+bash/rc.sh ~/.bashrc.d/dotfiles.sh
+bash/inputrc ~/.inputrc
+bash/dir_colors ~/.dir_colors
+bin/dots ~/.local/bin/dots

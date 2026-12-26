@@ -15,15 +15,9 @@ link() {
   echo "linked $dst"
 }
 
-for p in hypr quickshell waybar foot fastfetch nvim satty starship.toml git/ignore voxtype/config.toml \
-         systemd/user/hc-web.service systemd/user/herdr-sessions.service \
-         systemd/user/voxtype.service.d; do
-  link "$p"
-done
-
-link bash/rc.sh "$HOME/.bashrc.d/dotfiles.sh"
-link bash/inputrc "$HOME/.inputrc"
-link bash/dir_colors "$HOME/.dir_colors"
+while read -r path dst; do
+  [[ -z $path || $path == \#* ]] || link "$path" "${dst/#\~/$HOME}"
+done < "$repo/links"
 
 # hypridle is what locks (Super+L too), turns the screen off and sleeps
 systemctl --user daemon-reload

@@ -1,0 +1,361 @@
+#!/usr/bin/env bash
+# Try the changes in a worktree on the real desktop, and go back.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+dots                  pick from a list (Tab marks several)
+dots ls               the worktrees, what each one changes, and what is live
+dots try <name>...    make a worktree live; several are merged into one copy
+dots sync             load what is live again (needed for new edits in a merged copy)
+dots back             back to the main checkout
+
+<name> is a worktree or branch, or any part of one. Only the configs a worktree
+changes are swapped. If one doesn't load, everything goes back as it was.
+EOF
+}
+
+die() { echo "dots: $*" >&2; exit 1; }
+
+here="$(dirname "$(dirname "$(realpath "$0")")")"
+repo="$(dirname "$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)")"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}"
+mixes="${XDG_STATE_HOME:-$HOME/.local/state}/dots"
+lock_reason="live on the desktop, run 'dots back' first"
+
+reload_missed=""
+paths=()
+declare -A dest
+while read -r path to; do
+  [[ -z $path || $path == \#* ]] && continue
+  paths+=("$path")
+  to="${to:-$cfg/$path}"
+  dest[$path]="${to/#\~/$HOME}"
+done < "$here/links"
+
+# ---- worktrees ----
+
+declare -A dir_of branch_of
+names=()
+while read -r key value; do
+  case $key in
+    worktree) dir=$value name=$(basename "$value") ;;
+    HEAD)
+      [[ $dir == "$repo" || ! -d $dir ]] && continue
+      names+=("$name"); dir_of[$name]=$dir; branch_of[$name]="" ;;
+    branch) [[ $dir == "$repo" ]] || branch_of[$name]=${value#refs/heads/} ;;
+  esac
+done < <(git -C "$repo" worktree list --porcelain)
+
+resolve() {
+  local n hits=()
+  for n in "${names[@]}"; do
+    [[ $n == "$1" || ${branch_of[$n]} == "$1" ]] && { echo "$n"; return; }
+    [[ $n == *"$1"* || ${branch_of[$n]} == *"$1"* ]] && hits+=("$n")
+  done
+  case ${#hits[@]} in
+    1) echo "${hits[0]}" ;;
+    0) die "no worktree matches '$1' (see dots ls)" ;;
+    *) die "'$1' matches several: ${hits[*]}" ;;
+  esac
+}
+
+# Notes and tests: nothing live reads them
+inert='\.md$|^quickshell/test/'
+
+# Files a worktree changes since it left main, committed or not
+changed_files() {
+  local base
+  base=$(git -C "$1" merge-base "$(git -C "$repo" rev-parse HEAD)" HEAD)
+  { git -C "$1" diff --name-only --no-renames "$base"
+    git -C "$1" ls-files --others --exclude-standard
+  } | { grep -vE "$inert" || true; }
+}
+
+# The linked paths those files belong to
+changed_links() {
+  local files path
+  files=$(changed_files "$1")
+  for path in "${paths[@]}"; do
+    if awk -v p="$path" '$0 == p || index($0, p "/") == 1 { hit = 1 } END { exit !hit }' <<< "$files"; then
+      echo "$path"
+    fi
+  done
+}
+
+# ---- what is live, read from the links themselves ----
+
+live_names() {
+  local path target n
+  for path in "${paths[@]}"; do
+    target=$(readlink "${dest[$path]}" || true)
+    if [[ $target == "$mixes"/* ]]; then
+      cat "$(mix_root "$target")/.dots-names" 2>/dev/null || true
+    else
+      for n in "${names[@]}"; do
+        if [[ $target == "${dir_of[$n]}"/* ]]; then echo "$n"; fi
+      done
+    fi
+  done | sort -u
+}
+
+mix_root() { local rest=${1#"$mixes"/}; echo "$mixes/${rest%%/*}"; }
+
+# ---- merging several worktrees ----
+
+# A commit of a checkout as it is now, untracked files too. Its own index is left alone.
+snapshot() {
+  local index tree
+  index=$(mktemp)
+  cp "$(git -C "$1" rev-parse --path-format=absolute --git-path index)" "$index"
+  GIT_INDEX_FILE=$index git -C "$1" add -A
+  tree=$(GIT_INDEX_FILE=$index git -C "$1" write-tree)
+  rm -f "$index"
+  git -C "$1" commit-tree "$tree" -p HEAD -m "dots: snapshot"
+}
+
+mix() {
+  local all theirs out tree n clash
+  all=$(snapshot "$repo")
+  for n in "$@"; do
+    theirs=$(snapshot "${dir_of[$n]}")
+    if ! out=$(git -C "$repo" merge-tree --write-tree --name-only --no-messages "$all" "$theirs"); then
+      clash=$(tail -n +2 <<< "$out" | grep -vE "$inert" || true)
+      [[ -z $clash ]] || die "$n conflicts with the others in:"$'\n'"$clash"$'\n'"Try them one at a time."
+    fi
+    tree=$(head -1 <<< "$out")
+    all=$(git -C "$repo" commit-tree "$tree" -p "$all" -p "$theirs" -m "dots: mix")
+  done
+  mkdir -p "$mixes"
+  # A new folder every time: qs only notices a reload through files it already watches
+  out=$(mktemp -d "$mixes/mix.XXXXXX")
+  # -m: qs's compiled QML is cached by path and time, so the times must be new
+  git -C "$repo" archive "$all" | tar -xm -C "$out"
+  printf '%s\n' "$@" > "$out/.dots-names"
+  echo "$out"
+}
+
+# ---- reloading ----
+
+# The real shell: not one started by the tests, which mark theirs with ISLAND_TEST
+shell_pid() {
+  local pid
+  for pid in $(qs list --all --json 2>/dev/null |
+      jq -r --arg p "${dest[quickshell]}/shell.qml" '.[] | select(.config_path == $p) | .pid'); do
+    tr '\0' '\n' < "/proc/$pid/environ" | grep -q '^ISLAND_TEST=' || { echo "$pid"; return; }
+  done
+}
+
+# reload_shell <folder it was loaded from>: it reloads when a file it watches is touched.
+# One file at a time: qs 0.2.1 crashes when two change at once.
+reload_shell() {
+  local pid log from file
+  pid=$(shell_pid)
+  [[ -n $pid ]] || { echo "  quickshell isn't running; it starts with this next time"; return 0; }
+  log="${XDG_RUNTIME_DIR:-/run/user/$UID}/quickshell/by-pid/$pid/log.log"
+  from=$(stat -Lc %s "$log")
+  # An editor that replaces a file makes qs lose sight of it, so there are others to try
+  for file in shell.qml Theme.qml Motion.qml bar/Bar.qml island/Island.qml; do
+    touch -c "$1/$file" 2>/dev/null || true
+    log_says 'Reloading configuration' 10 || continue
+    if ! log_says 'Configuration Loaded|Failed to load configuration' 100; then break; fi
+    log_says 'Failed to load configuration' 1 || return 0
+    tail -c +$((from + 1)) "$log" | sed -n 's/^.* ERROR: */  /p' >&2
+    return 1
+  done
+  reload_missed=1
+  echo "  quickshell didn't reload: restart it from your own terminal" >&2
+}
+
+# log_says <pattern> <tenths of a second to wait>, in what reload_shell's log gained
+log_says() {
+  local i
+  for ((i = 0; i < $2; i++)); do
+    if tail -c +$((from + 1)) "$log" | grep -E "$1" >/dev/null; then return 0; fi
+    sleep 0.1
+  done
+  return 1
+}
+
+reload_hypr() {
+  local errors
+  if [[ -z ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+    echo "  no Hyprland here: run 'hyprctl reload' in your own terminal" >&2
+    return 0
+  fi
+  hyprctl reload >/dev/null
+  sleep 0.3
+  errors=$(hyprctl configerrors | sed '/^[[:space:]]*$/d; /^no errors$/d')
+  [[ -z $errors ]] || { echo "$errors" >&2; return 1; }
+}
+
+# reload <path> <folder it was linked to>
+reload() {
+  case $1 in
+    quickshell) reload_shell "$2" ;;
+    hypr)
+      reload_hypr || return 1
+      if ! cmp -s "$2/hypridle.conf" "${dest[hypr]}/hypridle.conf"; then
+        systemctl --user try-restart hypridle
+      fi ;;
+    voxtype/*) systemctl --user try-restart voxtype ;;
+    systemd/*) systemctl --user daemon-reload
+               echo "  $1: restart the unit to use it" ;;
+    foot|nvim|bash/*|starship.toml|fastfetch) echo "  $1: open a new terminal to see it" ;;
+  esac
+}
+
+# ---- swapping ----
+
+relink() {
+  mkdir -p "$(dirname "$2")"
+  ln -sfn "$1" "$2.dots-new"
+  mv -Tf "$2.dots-new" "$2"
+}
+
+# point <root> <path>...: those paths come from root, every other one from the main checkout
+point() {
+  local root=$1 path src old failed="" shell_told="" moved=()
+  shift
+  local -A was
+  for path in "${paths[@]}"; do
+    src="$repo/$path"
+    [[ " $* " == *" $path "* ]] && src="$root/$path"
+    old=$(readlink "${dest[$path]}" || true)
+    if [[ -z $old && -e ${dest[$path]} ]]; then
+      echo "  skipped $path: ${dest[$path]} isn't a link (run install.sh)" >&2
+      continue
+    fi
+    if [[ ! -e $src ]]; then
+      # Added by a worktree, or deleted in one
+      if [[ $src == "$old" || -z $old ]]; then continue; fi
+      was[$path]=$old
+      rm "${dest[$path]}"
+      continue
+    fi
+    if [[ $src != "$old" ]]; then
+      was[$path]=$old
+      relink "$src" "${dest[$path]}"
+      moved+=("$path")
+    elif [[ " $* " == *" $path "* ]]; then
+      moved+=("$path")
+    fi
+  done
+
+  for path in "${moved[@]}"; do
+    if [[ $path == quickshell ]]; then shell_told=1; fi
+    reload "$path" "${was[$path]:-$(readlink "${dest[$path]}")}" || { failed=$path; break; }
+  done
+  [[ -n $failed ]] || return 0
+
+  for path in "${!was[@]}"; do
+    if [[ -n ${was[$path]} ]]; then relink "${was[$path]}" "${dest[$path]}"; else rm -f "${dest[$path]}"; fi
+  done
+  if [[ -n ${was[hypr]:-} ]]; then reload_hypr || true; fi
+  # The old shell keeps running when a new one fails, but qs now watches the failed
+  # files, so it has to load the old ones again to follow those
+  if [[ -n $shell_told && -n ${was[quickshell]:-} ]]; then
+    reload_shell "$root/quickshell" || true
+  fi
+  die "$failed didn't load, so nothing was swapped"
+}
+
+# A live worktree is locked, so 'git worktree remove' refuses and says why
+update_locks() {
+  local n live
+  live=$(live_names)
+  for n in "${names[@]}"; do
+    if grep -qxF "$n" <<< "$live"; then
+      git -C "$repo" worktree lock --reason "$lock_reason" "${dir_of[$n]}" 2>/dev/null || true
+    elif [[ $(cat "$(git -C "${dir_of[$n]}" rev-parse --absolute-git-dir)/locked" 2>/dev/null) == "$lock_reason" ]]; then
+      git -C "$repo" worktree unlock "${dir_of[$n]}"
+    fi
+  done
+}
+
+drop_old_mixes() {
+  local mix path used
+  # qs may still be watching the old one, and deleting that is many changes at once
+  [[ -z $reload_missed ]] || return 0
+  for mix in "$mixes"/mix.*; do
+    [[ -d $mix ]] || continue
+    used=""
+    for path in "${paths[@]}"; do
+      [[ $(readlink "${dest[$path]}") == "$mix"/* ]] && used=1
+    done
+    [[ -n $used ]] || rm -rf "$mix"
+  done
+}
+
+finish() { update_locks; drop_old_mixes; }
+
+cmd_try() {
+  [[ $# -gt 0 ]] || die "which worktree? (see dots ls)"
+  local arg n root links chosen=()
+  for arg in "$@"; do
+    n=$(resolve "$arg")
+    [[ " ${chosen[*]} " == *" $n "* ]] || chosen+=("$n")
+  done
+  links=$(for n in "${chosen[@]}"; do changed_links "${dir_of[$n]}"; done | sort -u)
+  [[ -n $links ]] || die "${chosen[*]} changes nothing that is linked"
+  if [[ ${#chosen[@]} == 1 ]]; then
+    root=${dir_of[${chosen[0]}]}
+  else
+    root=$(mix "${chosen[@]}")
+  fi
+  trap finish EXIT
+  # shellcheck disable=SC2086
+  point "$root" $links
+  echo "live: ${chosen[*]} ($(paste -sd' ' <<< "$links"))"
+  if [[ ${#chosen[@]} -gt 1 ]]; then
+    echo "This is a merged copy: 'dots sync' brings in newer edits."
+  else
+    local behind
+    behind=$(git -C "$root" rev-list --count "HEAD..$(git -C "$repo" rev-parse HEAD)")
+    [[ $behind == 0 ]] || echo "It is $behind commit(s) behind main, so those are missing while it's live."
+  fi
+}
+
+cmd_back() {
+  trap finish EXIT
+  point "$repo"
+  echo "live: main"
+}
+
+cmd_sync() {
+  local live
+  live=$(live_names)
+  [[ -n $live ]] || die "main is live, nothing to sync"
+  # shellcheck disable=SC2086
+  cmd_try $live
+}
+
+cmd_ls() {
+  local n live mark links
+  live=$(live_names)
+  mark=" "; [[ -n $live ]] || mark="*"
+  printf '%s %-24s %s\n' "$mark" main "the main checkout"
+  for n in "${names[@]}"; do
+    mark=" "; if grep -qxF "$n" <<< "$live"; then mark="*"; fi
+    links=$(changed_links "${dir_of[$n]}" | paste -sd' ')
+    printf '%s %-24s %s\n' "$mark" "$n" "${links:-(nothing linked changed)}"
+  done
+}
+
+cmd_pick() {
+  local picked
+  picked=$(cmd_ls | fzf --multi --prompt 'live> ' --header 'Enter: make live   Tab: mark several' |
+    cut -c3- | awk '{ print $1 }') || exit 0
+  # shellcheck disable=SC2086
+  if grep -qx main <<< "$picked"; then cmd_back; else cmd_try $picked; fi
+}
+
+case ${1:-} in
+  "") if [[ -t 0 && -t 1 ]] && command -v fzf >/dev/null; then cmd_pick; else cmd_ls; fi ;;
+  ls) cmd_ls ;;
+  try) shift; cmd_try "$@" ;;
+  sync) cmd_sync ;;
+  back) cmd_back ;;
+  -h|--help|help) usage ;;
+  *) usage >&2; exit 2 ;;
+esac
