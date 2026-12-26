@@ -1,6 +1,8 @@
 // The windows behind a maximized one, as icons in the bar
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 import { test, expect } from "../lib/index.ts";
-import { shell } from "../lib/shell.ts";
+import { shell, sleep } from "../lib/shell.ts";
 import type { Context } from "../lib/index.ts";
 
 const active = () => shell.hypr<{ address: string; fullscreen: number; pid: number }>("activewindow");
@@ -72,6 +74,36 @@ test("Super+arrows go along the icons while maximized, and by direction when til
     await t.mouse.restore(await t.mouse.position());
     await t.keyboard.press("super+left");
     await expect(async () => (await active()).address, "left goes to the left half").toBe(left);
+    await t.mouse.restore(await t.mouse.position());
+});
+
+test("Super+arrow while maximized shows the next window at once, with no fade", async t => {
+    if (!shell.isTest) t.skip("moves windows around: test compositor only");
+    const lua = (code: string) => execFileSync("hyprctl", ["eval", code]);
+    const png = join(t.tmpdir(), "screen.png");
+    // The colour in the middle of the screen
+    const pixel = () => {
+        execFileSync("qs", ["-p", join(import.meta.dirname, "../lib/screen")], { env: { ...process.env, SCREEN_PNG: png }, stdio: "ignore", timeout: 5000 });
+        return execFileSync("magick", [png, "-format", "%[hex:p{96,54}]", "info:"]).toString().slice(0, 6);
+    };
+    const enabled = async () => { const o = await shell.hypr("getoption", "animations:enabled"); return Boolean(o.bool ?? o.int); };
+    for (const colour of ["#ff0000", "#0000ff"]) await t.terminal(`printf '\\033]11;${colour}\\007'; exec sleep 60`);
+    await t.keyboard.press("super+f");
+    await expect(shown(t), "maximized").toBe(true);
+    // Fades of 5s: one that plays is still going when the screen is read
+    const fades = (rows: [string, number, string][]) => {
+        for (const [leaf, speed, bezier] of rows) lua(`hl.animation({ leaf = "${leaf}", enabled = true, speed = ${speed}, bezier = "${bezier}" })`);
+    };
+    t.cleanup(() => fades([["fadeIn", 1.73, "almostLinear"], ["fadeOut", 1.46, "almostLinear"]]));
+    await sleep(1000);
+    fades([["fadeIn", 50, "linear"], ["fadeOut", 50, "linear"]]);
+    const before = pixel();
+    const was = (await active()).address;
+    await t.keyboard.press("super+right");
+    await expect(async () => (await active()).address !== was, "the other window has the focus").toBe(true);
+    const after = pixel();
+    await expect([before, after].sort(), "only the other window is on screen").toBe(["0000FF", "FF0000"]);
+    await expect(enabled, "other animations are back on").toBe(true);
     await t.mouse.restore(await t.mouse.position());
 });
 

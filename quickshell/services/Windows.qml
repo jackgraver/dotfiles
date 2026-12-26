@@ -14,17 +14,34 @@ Singleton {
     // A maximized window is hiding others
     readonly property bool covered: (workspace?.hasFullscreen ?? false) && list.length > 1
 
+    // Hyprland fades between maximized windows; go straight there instead, as between
+    // workspaces. It reads the setting when it draws the next frame, not at the switch, so
+    // animations stay off a moment; of several quick switches, the last turns them back on.
+    readonly property int instantMs: 100
+    function go(win, after: string) {
+        Hyprland.dispatch(`function()
+            local at = hl.get_cursor_pos()
+            if instantSwitch or hl.get_config("animations.enabled") then
+                hl.config({ animations = { enabled = false } })
+                instantSwitch = (instantSwitch or 0) + 1
+                local this = instantSwitch
+                hl.timer(function()
+                    if this ~= instantSwitch then return end
+                    instantSwitch = nil
+                    hl.config({ animations = { enabled = true } })
+                end, { timeout = ${instantMs}, type = "oneshot" })
+            end
+            hl.dispatch(hl.dsp.focus({ window = "address:0x${win.address}" }))
+            ${after}
+        end`);
+    }
     function focus(win) {
-        Hyprland.dispatch(`hl.dsp.focus({ window = "address:0x${win.address}" })`);
+        go(win, "");
     }
     // The same from a click: Hyprland puts the pointer on the window it goes to, so put
     // it back where the click was
     function pick(win) {
-        Hyprland.dispatch(`function()
-            local at = hl.get_cursor_pos()
-            hl.dispatch(hl.dsp.focus({ window = "address:0x${win.address}" }))
-            if at then hl.dispatch(hl.dsp.cursor.move({ x = at.x, y = at.y })) end
-        end`);
+        go(win, "if at then hl.dispatch(hl.dsp.cursor.move({ x = at.x, y = at.y })) end");
     }
     function cycle(step) {
         if (!covered) return;
