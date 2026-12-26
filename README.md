@@ -9,7 +9,7 @@ My Fedora + Hyprland setup. Each folder is symlinked into `~/.config/`:
 - `waybar/` → `~/.config/waybar` (old bar, kept for reference; no longer started)
 - `foot/`, `fastfetch/`, `starship.toml` (terminal, its greeting, and the prompt)
 - `nvim/` → `~/.config/nvim` (LSP, highlighting, completion, fuzzy finder, VS Code colours)
-- `bash/rc.sh` → `~/.bashrc.d/dotfiles.sh`, `bash/inputrc` → `~/.inputrc` (history, aliases, Tab completion)
+- `bash/rc.sh` → `~/.bashrc.d/dotfiles.sh`, `bash/inputrc` → `~/.inputrc`, `bash/dir_colors` → `~/.dir_colors` (history, aliases, Tab completion and its colours)
 
 ## Credits
 

@@ -23,6 +23,7 @@ done
 
 link bash/rc.sh "$HOME/.bashrc.d/dotfiles.sh"
 link bash/inputrc "$HOME/.inputrc"
+link bash/dir_colors "$HOME/.dir_colors"
 
 # hypridle is what locks (Super+L too), turns the screen off and sleeps
 systemctl --user daemon-reload

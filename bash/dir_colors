@@ -1,0 +1,5 @@
+# Colours for ls and Tab completion, on top of Fedora's (/etc/profile.d/colorls.sh reads INCLUDE)
+INCLUDE /etc/DIR_COLORS
+
+# Completion treats subcommands and flags as missing files, which were white on red
+MISSING 00
