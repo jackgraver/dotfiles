@@ -67,6 +67,6 @@ test("the clock slides over for dictation instead of jumping @motion", async ({ 
     const seen: number[] = [];
     for (const end = Date.now() + 1500; Date.now() < end;) seen.push((await island.state()).clockX);
     const to = seen.at(-1)!;
-    expect(to < from - 40, `the clock makes room (${from} to ${to})`).toBe(true);
-    expect(seen.some(x => x < from - 8 && x > to + 8), `it passes through the middle (${[...new Set(seen)].join(" ")})`).toBe(true);
+    await expect(to < from - 40, `the clock makes room (${from} to ${to})`).toBe(true);
+    await expect(seen.some(x => x < from - 8 && x > to + 8), `it passes through the middle (${[...new Set(seen)].join(" ")})`).toBe(true);
 });

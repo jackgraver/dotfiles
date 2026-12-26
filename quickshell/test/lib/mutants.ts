@@ -2,15 +2,19 @@
 // back into a copy of the shell; the e2e then runs headless against that copy and
 // must fail. A mutant that passes is a bug the tests would let through.
 //   test/mutants [name…]     all of them, or some; a clean copy runs first and must pass
+// Several run at once, each in a compositor of its own, and each stops at the first test that catches it. That
+// test has to fail twice: timing checks can fail once on a busy machine without the bug being seen.
 import { spawn } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { red, green, dim } from "./report.ts";
+import { buildVinput } from "./input.ts";
 
 const TEST_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SHELL = join(TEST_DIR, "..");
+const AT_ONCE = 4;
 
 interface Edit { file: string; from: string; to: string }
 interface Mutant { name: string; bug: string; edits: Edit[] }
@@ -111,9 +115,9 @@ function mutate(dir: string, m: Mutant): void {
 
 // The e2e, headless, against `dir`: its exit code, and each failed test with the
 // first check that failed in it
-function runE2e(dir: string): Promise<{ code: number; failed: string[]; output: string }> {
+function runE2e(dir: string, options: string[]): Promise<{ code: number; failed: string[]; output: string }> {
     return new Promise(resolve => {
-        const p = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", join(TEST_DIR, "lib/runner.ts"), "e2e", "--headless", "--shell", dir],
+        const p = spawn(process.execPath, ["--disable-warning=ExperimentalWarning", join(TEST_DIR, "lib/runner.ts"), "e2e", "--no-artifacts", "--shell", dir, ...options],
             { stdio: ["ignore", "pipe", "pipe"] });
         let output = "";
         p.stdout.on("data", d => (output += d));
@@ -140,9 +144,10 @@ async function main() {
         process.exit(64);
     }
 
+    await buildVinput();
     process.stdout.write("clean copy ");
     const clean = copyShell();
-    const base = await runE2e(clean);
+    const base = await runE2e(clean, ["--jobs", String(AT_ONCE)]);
     rmSync(clean, { recursive: true, force: true });
     if (base.code !== 0) {
         console.log(red("fails"));
@@ -153,28 +158,30 @@ async function main() {
     console.log(green("passes"));
 
     let missed = 0;
-    for (const m of chosen) {
-        process.stdout.write(`${m.name} ${dim(`(${m.bug})`)}\n`);
-        const dir = copyShell();
-        try {
-            mutate(dir, m);
-            const r = await runE2e(dir);
-            if (r.code === 1 && r.failed.length) {
-                console.log(`  ${green("caught")} by:`);
-                for (const f of r.failed) console.log(`    ${f}`);
-            } else if (r.code === 0) {
-                missed++;
-                console.log(`  ${red("MISSED")}: every test passed with this bug in`);
-            } else {
-                missed++;
-                console.log(`  ${red("ERROR")} (exit ${r.code}):\n${r.output}`);
-            }
-        } finally {
-            rmSync(dir, { recursive: true, force: true });
-        }
-    }
+    const waiting = [...chosen];
+    const worker = async () => {
+        for (let m; (m = waiting.shift()); ) if (!(await catches(m))) missed++;
+    };
+    await Promise.all(Array.from({ length: AT_ONCE }, worker));
     console.log(`\n${chosen.length - missed} of ${chosen.length} caught`);
     process.exit(missed ? 1 : 0);
+}
+
+/** Runs the tests against a copy of the shell with this bug in, and says whether one failed. */
+async function catches(m: Mutant): Promise<boolean> {
+    const title = `${m.name} ${dim(`(${m.bug})`)}`;
+    const dir = copyShell();
+    try {
+        mutate(dir, m);
+        const r = await runE2e(dir, ["--jobs", "1", "--bail", "--twice"]);
+        const caught = r.code === 1 && r.failed.length > 0;
+        if (caught) console.log(`${title}\n  ${green("caught")} by:\n    ${r.failed.at(-1)}`);
+        else if (r.code === 0) console.log(`${title}\n  ${red("MISSED")}: every test passed with this bug in`);
+        else console.log(`${title}\n  ${red("ERROR")} (exit ${r.code}):\n${r.output}`);
+        return caught;
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
 }
 
 main().catch(e => { console.error(e); process.exit(1); });
