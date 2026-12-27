@@ -7,6 +7,7 @@ fastfetch
 nvim
 satty
 starship.toml
+user-tmpfiles.d/tmp.conf
 git/ignore
 voxtype/config.toml
 systemd/user/hc-web.service
