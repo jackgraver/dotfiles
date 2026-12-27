@@ -3,7 +3,7 @@
 
 -- class pattern -> workspace. "silent" puts the window there without switching to it.
 local homes = {
-    { class = "^herdr-app$",                    workspace = "1" },
+    { class = "^j-ade$",                        workspace = "1" },
     { class = "^(org.mozilla.)?firefox$",        workspace = "2" },
     { class = "^(com.discordapp.)?[Dd]iscord$", workspace = "3" },
 }
@@ -46,7 +46,7 @@ hl.window_rule({
 -- Firefox and Discord start from ~/.config/autostart (shared with GNOME);
 -- the rules above put them in place.
 
--- Login layout on workspace 1: foot on the left, j-ai on the right. j-ai waits for
+-- Login layout on workspace 1: foot on the left, j-ade on the right. j-ade waits for
 -- foot's window, and preselect keeps the mouse position from choosing the side.
 local waiting_for_foot = false
 
@@ -59,5 +59,5 @@ hl.on("window.open", function (w)
     if not waiting_for_foot or not w or w.class ~= "foot" then return end
     waiting_for_foot = false
     hl.dispatch(hl.dsp.layout("preselect r"))
-    hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/j-ai", { workspace = "1 silent" })
+    hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/j-ade", { workspace = "1 silent" })
 end)
