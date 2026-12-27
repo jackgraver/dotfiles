@@ -245,7 +245,10 @@ charging. On its cable the mouse is a USB device of its own and the kernel still
 "discharging", so a battery right under a USB interface counts as charging. Mouse (Logitech PRO X, HID++) from UPower: UPower guesses its
 type from its interfaces and called it a keyboard after a re-plug, so HID++ batteries
 count too. The PRO X 2 LIGHTSPEED headset (046d:0af7) isn't in UPower:
-`headsetcontrol -b -o json` is polled every 5 min. Fedora's headsetcontrol 3.0.0 can't
+`headsetcontrol -b -o json` is polled every 5 min, and read again when
+`services/headset-events.py` hears the dongle say the headset went on, off, or on/off its
+cable (it only says the last while the headset is on). It's run by full path: at login
+PATH lacks `~/.local/bin`. Fedora's headsetcontrol 3.0.0 can't
 read its battery; 4.4.0 is built into `~/.local/bin` (headers from a downloaded
 hidapi-devel, not installed). A kernel driver for the headset was posted in Sept 2026:
 once it lands the headset shows up in UPower and the poll can go.
