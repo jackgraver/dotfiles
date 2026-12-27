@@ -25,7 +25,7 @@ Pill {
         return Object.assign(panel.state(), {
             pillShown: visible,
             mouse: { level: Battery.mouseLevel, charging: Battery.mouseCharging, wired: Battery.mouseWired, name: Battery.mouseName },
-            headset: { level: Battery.headsetLevel, charging: Battery.headsetCharging, name: Battery.headsetName,
+            headset: { level: Battery.headsetLevel, charging: Battery.headsetCharging, unreadable: Battery.headsetUnreadable, name: Battery.headsetName,
                        minutesLeft: Battery.headsetMinutesLeft }
         });
     }
@@ -66,6 +66,7 @@ Pill {
                 charging: Battery.headsetCharging
                 status: {
                     if (Battery.headsetChecked === 0) return "Checking…";
+                    if (Battery.headsetUnreadable) return "Can't read battery";
                     if (Battery.headsetLevel < 0) return "Off or out of range";
                     const parts = [];
                     if (Battery.headsetCharging)

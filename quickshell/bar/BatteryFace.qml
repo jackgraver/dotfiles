@@ -4,7 +4,7 @@ import qs.components
 import qs.services
 
 // What the battery pill shows: a glyph and charge per device, greyed with a
-// broken link while it can't be read
+// broken link while it's off, or a warning sign when it's there but can't be read
 Row {
     spacing: 7
 
@@ -13,6 +13,7 @@ Row {
         property string glyph
         property int level
         property bool charging
+        property bool unreadable: false
         readonly property bool off: level < 0
         readonly property color tint: off ? Theme.muted : Battery.tint(level, charging)
         anchors.verticalCenter: parent.verticalCenter
@@ -26,7 +27,7 @@ Row {
         Icon {
             anchors.verticalCenter: parent.verticalCenter
             visible: reading.off
-            text: Battery.unlinked
+            text: reading.unreadable ? Battery.warning : Battery.unlinked
             color: Theme.muted
             font.pixelSize: 10
         }
@@ -56,5 +57,6 @@ Row {
         glyph: Battery.headsetGlyph
         level: Battery.headsetLevel
         charging: Battery.headsetCharging
+        unreadable: Battery.headsetUnreadable
     }
 }
