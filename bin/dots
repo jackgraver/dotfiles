@@ -10,7 +10,7 @@ dots try <name>...    make a worktree live; several are merged into one copy
 dots sync             load what is live again (needed for new edits in a merged copy)
 dots back             back to the main checkout
 
-<name> is a worktree or branch, or any part of one. Only the configs a worktree
+<name> is a worktree or branch, any part of one, or a path to one. Only the configs a worktree
 changes are swapped. If one doesn't load, everything goes back as it was.
 EOF
 }
@@ -48,9 +48,12 @@ while read -r key value; do
 done < <(git -C "$repo" worktree list --porcelain)
 
 resolve() {
-  local n hits=()
+  local n top="" hits=()
+  if [[ $1 == */* || $1 == . || $1 == .. ]] && [[ -d $1 ]]; then
+    top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null || true)
+  fi
   for n in "${names[@]}"; do
-    [[ $n == "$1" || ${branch_of[$n]} == "$1" ]] && { echo "$n"; return; }
+    [[ $n == "$1" || ${branch_of[$n]} == "$1" || ${dir_of[$n]} == "$top" ]] && { echo "$n"; return; }
     [[ $n == *"$1"* || ${branch_of[$n]} == *"$1"* ]] && hits+=("$n")
   done
   case ${#hits[@]} in
