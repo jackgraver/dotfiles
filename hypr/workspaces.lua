@@ -22,11 +22,12 @@ for i = 1, 3 do
 end
 
 -- Opening a window on another workspace (say Discord from rofi while on 1) takes you
--- there. Not during the first 20s after login/reload, so autostart apps land quietly.
+-- there. Not during the first 20s after login/reload, so autostart apps land quietly,
+-- and not for j-ade's dev windows, which agents open while I'm doing something else.
 local loaded_at = os.time()
 
 hl.on("window.open", function (w)
-    if os.time() - loaded_at < 20 or not w or w.floating then return end
+    if os.time() - loaded_at < 20 or not w or w.floating or w.class == "j-ade-dev" then return end
     local ws = w.workspace
     if ws and ws.id and not ws.visible and not ws.special then
         hl.dispatch(hl.dsp.focus({ workspace = ws.id }))
