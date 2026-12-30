@@ -11,6 +11,9 @@ Stage {
     topGap: 4
     body: 116
     height: 96
+    function report() {
+        return { media: { title: media.title, subtitle: media.subtitle, left: media.timeLeft } };
+    }
 
     // Read the position as soon as the card is asked for, not a second after it
     // shows, so the progress bar is right by the time it fades in
@@ -23,6 +26,7 @@ Stage {
     }
 
     MediaRow {
+        id: media
         anchors.fill: parent
         player: card.isl.player
         artSize: 88

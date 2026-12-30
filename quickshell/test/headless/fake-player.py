@@ -1,6 +1,9 @@
 #!/usr/bin/python3 -I
 # A media player for the test compositor's private D-Bus: just enough MPRIS for the
 # island to see a playing track. Runs until killed.
+# fake-player.py [URL TITLE]    a browser tab instead: an address, no artist, no skipping
+import sys
+
 from gi.repository import Gio, GLib
 
 XML = """
@@ -73,6 +76,16 @@ PROPS = {
     **{name: GLib.Variant("b", True) for name in
        ["CanGoNext", "CanGoPrevious", "CanPlay", "CanPause", "CanSeek", "CanControl"]},
 }
+
+if len(sys.argv) > 2:
+    PROPS["Metadata"] = GLib.Variant("a{sv}", {
+        "mpris:trackid": GLib.Variant("o", "/org/mpris/MediaPlayer2/firefox"),
+        "mpris:length": GLib.Variant("x", 1_500_000_000),
+        "xesam:title": GLib.Variant("s", sys.argv[2]),
+        "xesam:artist": GLib.Variant("as", [""]),
+        "xesam:url": GLib.Variant("s", sys.argv[1]),
+    })
+    PROPS["CanGoNext"] = PROPS["CanGoPrevious"] = GLib.Variant("b", False)
 
 
 def call(conn, sender, path, iface, method, params, invocation):
