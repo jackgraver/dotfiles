@@ -3,17 +3,34 @@ import Quickshell.Widgets
 import QtQuick
 import qs
 import qs.components
+import qs.services
 
-// Cover art, title, artist, progress and controls for one player.
+// Cover art, title, artist, progress and controls for one player. Video gets wide art, and
+// the time left.
 Item {
     id: row
     property MprisPlayer player
     property int artSize: 96
     readonly property bool playing: player?.isPlaying ?? false
 
+    readonly property string url: String(player?.metadata["xesam:url"] ?? "")
+    readonly property string site: Streams.site(url)
+    readonly property bool video: site !== ""
+    readonly property string title: !player ? "Nothing playing" : player.trackTitle || "Unknown title"
+    readonly property string subtitle: {
+        if (!player) return "";
+        const s = player.trackArtist || site || Streams.host(url) || player.identity;
+        return s === title ? "" : s;
+    }
+    readonly property string timeLeft: {
+        if (!video || !player?.lengthSupported || !(player.length > 0)) return "";
+        const min = Math.ceil((player.length - player.position) / 60);
+        return min < 1 ? "" : min < 60 ? min + " min left" : Math.floor(min / 60) + " h " + min % 60 + " min left";
+    }
+
     ClippingRectangle {
         id: art
-        width: row.artSize
+        width: row.video ? Math.round(row.artSize * 16 / 9) : row.artSize
         height: row.artSize
         anchors.verticalCenter: parent.verticalCenter
         radius: Math.round(row.artSize / 7)
@@ -29,7 +46,7 @@ Item {
         }
         Icon {
             anchors.centerIn: parent
-            text: ""
+            text: row.video ? "\uf008" : "\uf001"
             color: Theme.muted
             visible: cover.status === Image.Null || cover.status === Image.Error
         }
@@ -46,7 +63,7 @@ Item {
 
         Text {
             width: parent.width
-            text: row.player ? (row.player.trackTitle || "Unknown title") : "Nothing playing"
+            text: row.title
             textFormat: Text.PlainText
             maximumLineCount: 1
             color: row.player ? Theme.text : Theme.muted
@@ -57,7 +74,7 @@ Item {
         }
         Text {
             width: parent.width
-            text: row.player ? (row.player.trackArtist || row.player.identity) : ""
+            text: row.subtitle
             textFormat: Text.PlainText
             maximumLineCount: 1
             color: Theme.muted
@@ -77,23 +94,43 @@ Item {
 
         Item { width: 1; height: 2 }
 
-        Row {
+        Item {
             visible: row.player !== null
-            spacing: 22
-            MediaButton {
-                glyph: ""
-                enabled: row.player?.canGoPrevious ?? false
-                onClicked: row.player.previous()
+            width: parent.width
+            height: controls.height
+
+            Row {
+                id: controls
+                spacing: 22
+                // A video site often has nothing to skip to: no dead buttons then
+                readonly property bool skips: !row.video || (row.player?.canGoPrevious ?? false) || (row.player?.canGoNext ?? false)
+                MediaButton {
+                    glyph: ""
+                    visible: controls.skips
+                    enabled: row.player?.canGoPrevious ?? false
+                    onClicked: row.player.previous()
+                }
+                MediaButton {
+                    glyph: row.playing ? "" : ""
+                    enabled: row.player?.canTogglePlaying ?? false
+                    onClicked: row.player.togglePlaying()
+                }
+                MediaButton {
+                    glyph: ""
+                    visible: controls.skips
+                    enabled: row.player?.canGoNext ?? false
+                    onClicked: row.player.next()
+                }
             }
-            MediaButton {
-                glyph: row.playing ? "" : ""
-                enabled: row.player?.canTogglePlaying ?? false
-                onClicked: row.player.togglePlaying()
-            }
-            MediaButton {
-                glyph: ""
-                enabled: row.player?.canGoNext ?? false
-                onClicked: row.player.next()
+
+            Text {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                visible: row.artSize >= 80
+                text: row.timeLeft
+                color: Theme.muted
+                font.family: Theme.sans
+                font.pixelSize: 12
             }
         }
     }

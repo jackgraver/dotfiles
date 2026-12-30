@@ -44,6 +44,7 @@ Fade.qml Feedback.qml Spring.qml   motion building blocks (use these, never bare
 components/  Icon, Level, Card, Orb, VolumeRow, Countdown, GrowingSize   shared widgets
 services/    Notifs, Clipboard,    notification server, clipboard history, Battery,
              Windows, Dictation, Shot (no UI);
+             Streams               which video site a tab is on;
              TestMode              test mode
 bar/         Bar, Workspaces, Tray, Pill, Quiet, Batteries + BatteryRow, Volume + AudioPanel,
              Power, BarPanel (a pill growing into a panel, own layer window like the island's)
@@ -87,6 +88,10 @@ part needs it. The island stays a sibling of `bar/` (own window, own state).
   bounce, content waits for its container, …).
 - Media progress: the position is polled from the moment the card is asked for
   (`triggeredOnStart`), so the bar is right before it fades in.
+- **Streaming sites** (`services/Streams.qml`): named from the tab's address, as Netflix's
+  media session only says "Netflix". Don't look the episode up on Netflix's site: its terms
+  forbid scripts. Don't add seeking: moving Netflix's video from outside its own player is
+  known to break playback.
 
 ## Testing and debugging the live shell
 

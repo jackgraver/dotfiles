@@ -9,10 +9,11 @@ import { island } from "./island.ts";
 
 const PLAYER = join(dirname(fileURLToPath(import.meta.url)), "../headless/fake-player.py");
 
-// Starts it and waits for the island to see it; the returned function stops it
-export async function startPlayer(): Promise<() => Promise<void>> {
+// Starts it and waits for the island to see it; the returned function stops it.
+// With `tab` it's a browser tab playing that address.
+export async function startPlayer(tab?: { url: string; title: string }): Promise<() => Promise<void>> {
     if (!shell.isTest) throw new Error("a fake media player only runs in the test compositor");
-    const p = spawn(PLAYER, [], { stdio: "ignore" });
+    const p = spawn(PLAYER, tab ? [tab.url, tab.title] : [], { stdio: "ignore" });
     const stop = async () => {
         p.kill();
         await expect(async () => (await island.state()).player, undefined).toBe(false);
