@@ -28,3 +28,4 @@ for unit in hypridle hyprpolkitagent voxtype herdr-sessions; do
     echo "not installed, skipped: $unit"
   fi
 done
+systemctl --user enable --now pull-mains.timer

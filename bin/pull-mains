@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Fast-forward the main checkout of every j-cicd project. Run by pull-mains.timer.
+set -euo pipefail
+
+export GIT_TERMINAL_PROMPT=0
+failed=0
+
+# Several projects can share a repository
+repos=$(j-cicd list -o json | jq -r '.[].dir' | while read -r dir; do
+  git -C "$dir" rev-parse --show-toplevel || echo "$dir"
+done | sort -u)
+
+while read -r repo; do
+  [[ -n $repo ]] || continue
+  name=$(basename "$repo")
+  branch=$(git -C "$repo" branch --show-current) || { failed=1; continue; }
+  if [[ $branch != main ]]; then
+    echo "$name: skipped, on ${branch:-a detached HEAD}"
+    continue
+  fi
+  before=$(git -C "$repo" rev-parse HEAD)
+  if ! out=$(timeout 120 git -C "$repo" fetch --quiet origin main 2>&1 \
+      && git -C "$repo" -c advice.diverging=false merge --ff-only --quiet FETCH_HEAD 2>&1); then
+    echo "$name: not updated: $out" >&2
+    failed=1
+    continue
+  fi
+  count=$(git -C "$repo" rev-list --count "$before..HEAD")
+  [[ $count == 0 ]] || echo "$name: pulled $count commits"
+done <<< "$repos"
+
+exit "$failed"
