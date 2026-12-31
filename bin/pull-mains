@@ -20,7 +20,7 @@ while read -r repo; do
   fi
   before=$(git -C "$repo" rev-parse HEAD)
   if ! out=$(timeout 120 git -C "$repo" fetch --quiet origin main 2>&1 \
-      && git -C "$repo" -c advice.diverging=false merge --ff-only --quiet FETCH_HEAD 2>&1); then
+      && git -C "$repo" -c advice.diverging=false merge --ff-only --quiet origin/main 2>&1); then
     echo "$name: not updated: $out" >&2
     failed=1
     continue
