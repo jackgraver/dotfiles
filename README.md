@@ -32,7 +32,8 @@ The island's mode switching, bump animation and spring values are adapted from
 ## Install
 
 `./install.sh` symlinks everything into `~/.config` (existing files are kept as `.bak.<time>`)
-and enables hypridle (locking and sleep), hyprpolkitagent, voxtype and herdr-sessions.
+and enables hypridle (locking and sleep), hyprpolkitagent, voxtype, herdr-sessions and
+`pull-mains.timer` (fast-forwards the main checkout of every j-cicd project every 15 minutes).
 Also covered: `git/ignore` and the user systemd units
 in `systemd/user/`.
 
