@@ -1,0 +1,24 @@
+Move
+  w  b            next / previous word
+  0  $            start / end of the line
+  f x             jump to the next x on the line (; repeats)
+  8j  8k          down / up 8 lines (use the numbers on the left)
+  {  }            previous / next blank line
+  Ctrl+d  Ctrl+u  half a page down / up
+  /text           search (n and N go through the matches)
+  Ctrl+o          back to where you were
+
+Edit
+  i  a            type before / after the cursor
+  I  A            type at the start / end of the line
+  o  O            type on a new line below / above
+  ciw             replace the word
+  ci"             replace what's inside the quotes (also ci( ci{)
+  dd              cut the line
+  u  Ctrl+r       undo / redo
+  .               repeat the last change
+
+Copy and paste
+  yy  yiw         copy the line / the word
+  v  V            select text / whole lines, then y copies
+  p  P            paste after / before the cursor

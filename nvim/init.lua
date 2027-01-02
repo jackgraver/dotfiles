@@ -50,6 +50,7 @@ vim.pack.add({
     gh .. "stevearc/conform.nvim",
     gh .. "stevearc/oil.nvim",
     gh .. "folke/which-key.nvim",
+    gh .. "m4xshen/hardtime.nvim",
     gh .. "Mofiqul/vscode.nvim",
 })
 
@@ -60,3 +61,4 @@ vim.cmd.colorscheme("vscode")
 require("tools")
 require("lsp")
 require("editor")
+require("habits")
