@@ -3,7 +3,7 @@
 // on its own (no GPU allocator without a session or a parent compositor), so this is
 // as headless as it gets: the real desktop shows nothing, its pointer and keyboard are
 // never touched, and the test's input goes to the nested one only (vinput).
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,7 +15,8 @@ const WORKSPACE = "special:island-test";
 let instance: { sig: string; pid: number } | null = null;
 let snapshot = "";
 // The run's own folder for what the shell would share with the real session: voxtype's
-// state files (dictation.test.ts plays the daemon) and screenshots
+// state files (dictation.test.ts plays the daemon) and screenshots. It starts without
+// voxtype's folder, as at login, where the shell is up before the daemon.
 export let testDir = "";
 // Marks this run's compositor and its qs: other runs may have theirs up at the same time
 const RUN = `${process.pid}-${Date.now()}`;
@@ -41,8 +42,6 @@ export async function startHeadless(shellDir: string): Promise<void> {
     cpSync(shellDir, snapshot, { recursive: true, filter: src => src !== join(shellDir, "test") });
     shellDir = snapshot;
     testDir = mkdtempSync(join(tmpdir(), "island-dir-"));
-    mkdirSync(join(testDir, "voxtype"));
-    writeFileSync(join(testDir, "voxtype/state"), "idle");
     // Launched by the real Hyprland, so the window rules put it out of sight
     realSession();
     const before = new Set(readdirSync(hyprDir()));

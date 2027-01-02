@@ -29,8 +29,16 @@ Singleton {
         meter.peak = 0;
     }
 
+    // A watch on a missing folder never starts, and at login the shell is up before
+    // voxtype has made its own
+    Process {
+        running: true
+        command: ["mkdir", "-p", root.dir]
+        onExited: state.path = root.dir + "/state"
+    }
+
     FileView {
-        path: root.dir + "/state"
+        id: state
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
