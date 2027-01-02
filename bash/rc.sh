@@ -30,6 +30,20 @@ if command -v fzf >/dev/null; then
     eval "$(fzf --bash)"
 fi
 
+# Bound here rather than in foot, so nvim and other programs still get the real Ctrl+V
+if command -v wl-paste >/dev/null; then
+    paste_at_prompt() {
+        local text
+        text=$(wl-paste --no-newline --type text 2>/dev/null) || return
+        text=${text//$'\r'/}
+        READLINE_LINE=${READLINE_LINE:0:READLINE_POINT}$text${READLINE_LINE:READLINE_POINT}
+        READLINE_POINT=$((READLINE_POINT + ${#text}))
+    }
+    # Otherwise readline takes Ctrl+V back at every prompt
+    bind 'set bind-tty-special-chars off'
+    bind -x '"\C-v": paste_at_prompt'
+fi
+
 if command -v zoxide >/dev/null; then
     eval "$(zoxide init bash)"
 fi
