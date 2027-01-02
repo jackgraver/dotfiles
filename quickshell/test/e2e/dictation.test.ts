@@ -1,12 +1,15 @@
 // Dictation: a card of its own, or next to the clock while a tool is open. The test plays voxtype's daemon: it writes the state files
 // in the run's own folder, and its audio bridge prints a level the microphone never heard.
-import { chmodSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "../lib/index.ts";
 import { testDir } from "../lib/headless.ts";
 import { run, shell } from "../lib/shell.ts";
 
-const phase = (p: string) => writeFileSync(join(testDir, "voxtype/state"), p);
+function phase(p: string) {
+    mkdirSync(join(testDir, "voxtype"), { recursive: true });
+    writeFileSync(join(testDir, "voxtype/state"), p);
+}
 
 function bridge() {
     const path = join(testDir, "audio-bridge");

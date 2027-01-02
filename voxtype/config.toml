@@ -6,6 +6,7 @@ model = "medium.en"
 language = "en"
 threads = 12                        # default auto-detect is typically only ~4
 context_window_optimization = true  # speeds up clips under ~22s
+on_demand_loading = true            # frees ~1.4 GB of GPU memory between dictations; loads while you talk
 
 [output]
 # Paste mode can't send keys on GNOME (it only supports wtype/ydotool/eitype), so:
